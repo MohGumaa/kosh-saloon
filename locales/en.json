@@ -1301,7 +1301,16 @@
       "date": "Date",
       "createdById": "Created by",
       "createdAt": "Date",
-      "loginNotificationsEnabled": "Login notification emails"
+      "loginNotificationsEnabled": "Login notification emails",
+      "mainLicenseNumber": "Main license number",
+      "licenseIssueDate": "License issue date",
+      "licenseExpiryDate": "License expiry date",
+      "dcciNumber": "DCCI number",
+      "corporateTaxRegistrationDate": "Corporate tax registration date",
+      "corporateTaxPeriodStartMonth": "Corporate tax period start month",
+      "firstTaxPeriodStart": "First tax period start date",
+      "firstTaxPeriodEnd": "First tax period end date",
+      "firstTaxReturnDueDate": "First tax return due date"
     },
     "viewChanges": "View changes",
     "noChanges": "–",
@@ -1358,7 +1367,24 @@
       "phoneHint": "Digits, spaces, and + - ( ) only.",
       "email": "Email",
       "taxId": "Tax ID",
+      "mainLicenseNumber": "Main license number",
+      "licenseIssueDate": "License issue date",
+      "licenseExpiryDate": "License expiry date",
+      "dcciNumber": "DCCI number",
       "success": "Salon information saved."
+    },
+    "corporateTax": {
+      "title": "Corporate tax",
+      "description": "The salon's UAE corporate tax registration, kept for tax preparation.",
+      "corporateTaxRegistrationDate": "Effective registration date",
+      "corporateTaxPeriodStartMonth": "Corporate tax period",
+      "periodHint": "The month the 12-month tax period starts.",
+      "periodEnds": "The period ends in {month}.",
+      "notSet": "Not set",
+      "firstTaxPeriodStart": "First tax period start date",
+      "firstTaxPeriodEnd": "First tax period end date",
+      "firstTaxReturnDueDate": "First tax return filing due date",
+      "success": "Corporate tax details saved."
     },
     "logo": {
       "title": "Logo",

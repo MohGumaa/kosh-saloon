@@ -1301,7 +1301,16 @@
       "date": "التاريخ",
       "createdById": "أنشأه",
       "createdAt": "التاريخ",
-      "loginNotificationsEnabled": "رسائل إشعار تسجيل الدخول"
+      "loginNotificationsEnabled": "رسائل إشعار تسجيل الدخول",
+      "mainLicenseNumber": "رقم الرخصة الأم",
+      "licenseIssueDate": "تاريخ إصدار الرخصة",
+      "licenseExpiryDate": "تاريخ انتهاء الرخصة",
+      "dcciNumber": "رقم عضوية الغرفة",
+      "corporateTaxRegistrationDate": "تاريخ التسجيل في ضريبة الشركات",
+      "corporateTaxPeriodStartMonth": "شهر بداية الفترة الضريبية",
+      "firstTaxPeriodStart": "تاريخ بداية الفترة الضريبية الأولى",
+      "firstTaxPeriodEnd": "تاريخ نهاية الفترة الضريبية الأولى",
+      "firstTaxReturnDueDate": "تاريخ استحقاق الإقرار الضريبي الأول"
     },
     "viewChanges": "عرض التغييرات",
     "noChanges": "–",
@@ -1358,7 +1367,24 @@
       "phoneHint": "أرقام ومسافات والرموز + - ( ) فقط.",
       "email": "البريد الإلكتروني",
       "taxId": "الرقم الضريبي",
+      "mainLicenseNumber": "رقم الرخصة الأم",
+      "licenseIssueDate": "تاريخ إصدار الرخصة",
+      "licenseExpiryDate": "تاريخ انتهاء الرخصة",
+      "dcciNumber": "رقم عضوية الغرفة",
       "success": "تم حفظ معلومات الصالون."
+    },
+    "corporateTax": {
+      "title": "ضريبة الشركات",
+      "description": "تسجيل الصالون في ضريبة الشركات في الإمارات، للاستعانة به عند إعداد الإقرار الضريبي.",
+      "corporateTaxRegistrationDate": "تاريخ التسجيل الفعلي",
+      "corporateTaxPeriodStartMonth": "الفترة الضريبية للشركات",
+      "periodHint": "الشهر الذي تبدأ فيه الفترة الضريبية ومدتها 12 شهرًا.",
+      "periodEnds": "تنتهي الفترة في {month}.",
+      "notSet": "غير محدد",
+      "firstTaxPeriodStart": "تاريخ بداية الفترة الضريبية الأولى",
+      "firstTaxPeriodEnd": "تاريخ نهاية الفترة الضريبية الأولى",
+      "firstTaxReturnDueDate": "تاريخ استحقاق تقديم الإقرار الضريبي الأول",
+      "success": "تم حفظ بيانات ضريبة الشركات."
     },
     "logo": {
       "title": "الشعار",

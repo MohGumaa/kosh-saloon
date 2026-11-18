@@ -987,6 +987,26 @@ Email
 Tax ID
 Logo
 
+License details (from the trade license, all optional):
+
+License Issue Date
+License Expiry Date
+Main License Number
+DCCI Number
+
+Corporate tax (from the FTA corporate tax registration certificate, all optional;
+recorded to help prepare corporate tax later, nothing is calculated from them yet):
+
+Effective Registration Date
+Corporate Tax Period (start month; the end month is 12 months later, e.g. January – December)
+First Corporate Tax Period Start Date
+First Corporate Tax Period End Date
+First Corporate Tax Return Filing Due Date
+
+The uploaded logo (Vercel Blob) is shown in the header of email notifications and
+printable documents (closing statement, Profit & Loss); without a logo they show
+the salon name.
+
 # 35. Financial Settings
 
     Financial settings:
@@ -1443,6 +1463,17 @@ phone
 email
 tax_id
 logo
+
+license_issue_date
+license_expiry_date
+main_license_number
+dcci_number
+
+corporate_tax_registration_date
+corporate_tax_period_start_month (1–12)
+first_tax_period_start
+first_tax_period_end
+first_tax_return_due_date
 
 currency
 tax_rate

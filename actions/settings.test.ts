@@ -25,6 +25,7 @@ vi.mock("@/lib/auth/authorize", () => ({ hasPermission: mocks.hasPermission }));
 
 const {
   removeSalonLogo,
+  updateCorporateTax,
   updateFinancialSettings,
   updateNotificationSettings,
   updateSalonInformation,
@@ -42,13 +43,41 @@ const stored = {
   email: "",
   taxId: "",
   logo: null as string | null,
+  licenseIssueDate: null as Date | null,
+  licenseExpiryDate: null as Date | null,
+  mainLicenseNumber: "",
+  dcciNumber: "",
+  corporateTaxRegistrationDate: null as Date | null,
+  corporateTaxPeriodStartMonth: null as number | null,
+  firstTaxPeriodStart: null as Date | null,
+  firstTaxPeriodEnd: null as Date | null,
+  firstTaxReturnDueDate: null as Date | null,
   currency: "AED",
   taxRate: new Prisma.Decimal("0"),
   employeeSharePercentage: new Prisma.Decimal("50"),
   loginNotificationsEnabled: true,
 };
 
-const information = { name: "Kosh Salon", licenseNumber: "", address: "", phone: "", email: "", taxId: "" };
+const information = {
+  name: "Kosh Salon",
+  licenseNumber: "",
+  address: "",
+  phone: "",
+  email: "",
+  taxId: "",
+  licenseIssueDate: "",
+  licenseExpiryDate: "",
+  mainLicenseNumber: "",
+  dcciNumber: "",
+};
+const corporateTax = {
+  corporateTaxRegistrationDate: "",
+  corporateTaxPeriodStartMonth: "",
+  firstTaxPeriodStart: "",
+  firstTaxPeriodEnd: "",
+  firstTaxReturnDueDate: "",
+};
+const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const financial = { currency: "AED", taxRate: "0", employeeSharePercentage: "50" };
 
 function form(values: Record<string, string | File>) {
@@ -168,6 +197,159 @@ describe("updateSalonInformation", () => {
     await expect(updateSalonInformation(null, form(information))).rejects.toThrow("REDIRECT:/login");
     expect(mocks.hasPermission).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateSalonInformation license details", () => {
+  it("stores license dates as days and audits them as YYYY-MM-DD", async () => {
+    const values = { ...information, licenseIssueDate: "2024-07-02", licenseExpiryDate: "2027-07-01", dcciNumber: "543950" };
+
+    expect(await updateSalonInformation(null, form(values))).toEqual({ success: true });
+    expect(mocks.tx.salonSettings.update).toHaveBeenCalledWith({
+      where: { id: "salon" },
+      data: { licenseIssueDate: day("2024-07-02"), licenseExpiryDate: day("2027-07-01"), dcciNumber: "543950" },
+    });
+    expect(mocks.tx.auditLog.create.mock.calls[0][0].data).toMatchObject({
+      oldValue: { licenseIssueDate: null, licenseExpiryDate: null, dcciNumber: "" },
+      newValue: { licenseIssueDate: "2024-07-02", licenseExpiryDate: "2027-07-01", dcciNumber: "543950" },
+    });
+  });
+
+  it("returns the ordering error on the expiry date with the submitted values", async () => {
+    const values = { ...information, licenseIssueDate: "2024-07-02", licenseExpiryDate: "2024-01-01" };
+
+    expect(await updateSalonInformation(null, form(values))).toEqual({
+      success: false,
+      error: "invalid_input",
+      fieldErrors: { licenseExpiryDate: "invalid_input" },
+      values,
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expectNothingWritten();
+  });
+});
+
+describe("updateCorporateTax", () => {
+  const certificate = {
+    corporateTaxRegistrationDate: "2024-07-01",
+    corporateTaxPeriodStartMonth: "1",
+    firstTaxPeriodStart: "2024-07-01",
+    firstTaxPeriodEnd: "2025-12-31",
+    firstTaxReturnDueDate: "2026-09-30",
+  };
+
+  it("returns forbidden and writes nothing without settings.edit", async () => {
+    mocks.hasPermission.mockResolvedValueOnce(false);
+
+    expect(await updateCorporateTax(null, form(certificate))).toEqual({
+      success: false,
+      error: "forbidden",
+      values: certificate,
+    });
+    expect(mocks.hasPermission).toHaveBeenCalledWith(user, "settings.edit");
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expectNothingWritten();
+  });
+
+  it("stores the values and audits dates as YYYY-MM-DD", async () => {
+    expect(await updateCorporateTax(null, form(certificate))).toEqual({ success: true });
+    expect(mocks.tx.salonSettings.update).toHaveBeenCalledWith({
+      where: { id: "salon" },
+      data: {
+        corporateTaxRegistrationDate: day("2024-07-01"),
+        corporateTaxPeriodStartMonth: 1,
+        firstTaxPeriodStart: day("2024-07-01"),
+        firstTaxPeriodEnd: day("2025-12-31"),
+        firstTaxReturnDueDate: day("2026-09-30"),
+      },
+    });
+    expect(mocks.tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        userId: "u1",
+        action: "settings.updated",
+        entity: "SalonSettings",
+        entityId: "salon",
+        oldValue: {
+          corporateTaxRegistrationDate: null,
+          corporateTaxPeriodStartMonth: null,
+          firstTaxPeriodStart: null,
+          firstTaxPeriodEnd: null,
+          firstTaxReturnDueDate: null,
+        },
+        newValue: {
+          corporateTaxRegistrationDate: "2024-07-01",
+          corporateTaxPeriodStartMonth: 1,
+          firstTaxPeriodStart: "2024-07-01",
+          firstTaxPeriodEnd: "2025-12-31",
+          firstTaxReturnDueDate: "2026-09-30",
+        },
+      },
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/settings");
+  });
+
+  it("writes nothing when the stored days are submitted again", async () => {
+    mocks.tx.salonSettings.findUnique.mockResolvedValueOnce({
+      ...stored,
+      corporateTaxRegistrationDate: day("2024-07-01"),
+      corporateTaxPeriodStartMonth: 1,
+      firstTaxPeriodStart: day("2024-07-01"),
+      firstTaxPeriodEnd: day("2025-12-31"),
+      firstTaxReturnDueDate: day("2026-09-30"),
+    });
+
+    expect(await updateCorporateTax(null, form(certificate))).toEqual({ success: true });
+    expect(mocks.tx.salonSettings.update).not.toHaveBeenCalled();
+    expect(mocks.tx.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it("clears a stored date to null", async () => {
+    mocks.tx.salonSettings.findUnique.mockResolvedValueOnce({ ...stored, firstTaxReturnDueDate: day("2026-09-30") });
+
+    expect(await updateCorporateTax(null, form(corporateTax))).toEqual({ success: true });
+    expect(mocks.tx.salonSettings.update).toHaveBeenCalledWith({
+      where: { id: "salon" },
+      data: { firstTaxReturnDueDate: null },
+    });
+    expect(mocks.tx.auditLog.create.mock.calls[0][0].data).toMatchObject({
+      oldValue: { firstTaxReturnDueDate: "2026-09-30" },
+      newValue: { firstTaxReturnDueDate: null },
+    });
+  });
+
+  it("clears a stored tax period month to null", async () => {
+    mocks.tx.salonSettings.findUnique.mockResolvedValueOnce({ ...stored, corporateTaxPeriodStartMonth: 1 });
+
+    expect(await updateCorporateTax(null, form(corporateTax))).toEqual({ success: true });
+    expect(mocks.tx.salonSettings.update).toHaveBeenCalledWith({
+      where: { id: "salon" },
+      data: { corporateTaxPeriodStartMonth: null },
+    });
+  });
+
+  it("returns ordering errors on the later fields with the submitted values", async () => {
+    const values = { ...certificate, firstTaxPeriodEnd: "2024-06-30", firstTaxReturnDueDate: "2024-06-01" };
+
+    expect(await updateCorporateTax(null, form(values))).toEqual({
+      success: false,
+      error: "invalid_input",
+      fieldErrors: { firstTaxPeriodEnd: "invalid_input", firstTaxReturnDueDate: "invalid_input" },
+      values,
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expectNothingWritten();
+  });
+
+  it("rejects an out-of-range month without writing", async () => {
+    const values = { ...corporateTax, corporateTaxPeriodStartMonth: "13" };
+
+    expect(await updateCorporateTax(null, form(values))).toEqual({
+      success: false,
+      error: "invalid_input",
+      fieldErrors: { corporateTaxPeriodStartMonth: "invalid_input" },
+      values,
+    });
+    expectNothingWritten();
   });
 });
 

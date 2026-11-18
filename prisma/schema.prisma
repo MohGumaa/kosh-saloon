@@ -131,21 +131,33 @@ model AuditLog {
 
 /// Single row with id "salon", created with these defaults on first read.
 model SalonSettings {
-  id                        String   @id @default("salon")
-  name                      String   @default("Kosh Salon")
-  licenseNumber             String   @default("")
-  address                   String   @default("")
-  phone                     String   @default("")
-  email                     String   @default("")
-  taxId                     String   @default("")
-  logo                      String?
-  currency                  String   @default("AED")
-  taxRate                   Decimal  @default(0) @db.Decimal(5, 2)
-  employeeSharePercentage   Decimal  @default(50) @db.Decimal(5, 2)
+  id                           String    @id @default("salon")
+  name                         String    @default("Kosh Salon")
+  licenseNumber                String    @default("")
+  address                      String    @default("")
+  phone                        String    @default("")
+  email                        String    @default("")
+  taxId                        String    @default("")
+  logo                         String?
+  /// Trade license details, all optional.
+  licenseIssueDate             DateTime? @db.Date
+  licenseExpiryDate            DateTime? @db.Date
+  mainLicenseNumber            String    @default("")
+  dcciNumber                   String    @default("")
+  /// UAE corporate tax registration, all optional. Stored for tax preparation only.
+  corporateTaxRegistrationDate DateTime? @db.Date
+  /// 1-12; the period ends 11 months later (1 = January - December).
+  corporateTaxPeriodStartMonth Int?
+  firstTaxPeriodStart          DateTime? @db.Date
+  firstTaxPeriodEnd            DateTime? @db.Date
+  firstTaxReturnDueDate        DateTime? @db.Date
+  currency                     String    @default("AED")
+  taxRate                      Decimal   @default(0) @db.Decimal(5, 2)
+  employeeSharePercentage      Decimal   @default(50) @db.Decimal(5, 2)
   /// Salon-wide: when false, signing in sends no login notification email.
-  loginNotificationsEnabled Boolean  @default(true)
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  loginNotificationsEnabled    Boolean   @default(true)
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
 }
 
 /// A catalog entry. Never deleted: deactivate instead. `nameEn` is also unique

@@ -1,9 +1,21 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Bell, Coins, ImageIcon, KeyRound, LogOut, Mail, ShieldCheck, Store, type LucideIcon } from "lucide-react";
+import {
+  Bell,
+  Coins,
+  ImageIcon,
+  KeyRound,
+  Landmark,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ChangePasswordForm } from "@/components/auth/ChangePasswordForm";
+import { CorporateTaxForm } from "@/components/settings/CorporateTaxForm";
 import { FinancialForm } from "@/components/settings/FinancialForm";
 import { InformationForm } from "@/components/settings/InformationForm";
 import { LogoForm } from "@/components/settings/LogoForm";
@@ -11,6 +23,7 @@ import { NotificationsForm } from "@/components/settings/NotificationsForm";
 import { SignOutOtherSessionsForm } from "@/components/settings/SignOutOtherSessionsForm";
 import { requirePermission } from "@/lib/auth/authorize";
 import { db } from "@/lib/db";
+import { dayOf } from "@/lib/expenses";
 import { getSalonSettings, resolveSettingsTab } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings");
   return { title: t("title") };
 }
+
+/** A stored day as the forms submit it: `YYYY-MM-DD`, or `""` when not set. */
+const dayValue = (date: Date | null) => (date ? dayOf(date) : "");
 
 const panelClass = "min-w-0 rounded-2xl border bg-card text-card-foreground shadow-card";
 
@@ -108,6 +124,22 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 phone: settings.phone,
                 email: settings.email,
                 taxId: settings.taxId,
+                licenseIssueDate: dayValue(settings.licenseIssueDate),
+                licenseExpiryDate: dayValue(settings.licenseExpiryDate),
+                mainLicenseNumber: settings.mainLicenseNumber,
+                dcciNumber: settings.dcciNumber,
+              }}
+              readOnly={readOnly}
+            />
+          </Panel>
+          <Panel icon={Landmark} title={t("corporateTax.title")} description={t("corporateTax.description")}>
+            <CorporateTaxForm
+              values={{
+                corporateTaxRegistrationDate: dayValue(settings.corporateTaxRegistrationDate),
+                corporateTaxPeriodStartMonth: settings.corporateTaxPeriodStartMonth?.toString() ?? "",
+                firstTaxPeriodStart: dayValue(settings.firstTaxPeriodStart),
+                firstTaxPeriodEnd: dayValue(settings.firstTaxPeriodEnd),
+                firstTaxReturnDueDate: dayValue(settings.firstTaxReturnDueDate),
               }}
               readOnly={readOnly}
             />

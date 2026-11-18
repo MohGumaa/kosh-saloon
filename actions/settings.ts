@@ -7,13 +7,16 @@ import { recordAudit } from "@/lib/audit";
 import { hasPermission } from "@/lib/auth/authorize";
 import { requireSession } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { dayOf } from "@/lib/expenses";
 import { SETTINGS_ID, getSalonSettings } from "@/lib/settings";
 import {
   CHECKBOX_ON,
   LOGO_MAX_BYTES,
+  corporateTaxSchema,
   detectImageType,
   financialSettingsSchema,
   salonInformationSchema,
+  type CorporateTax,
   type FinancialSettings,
   type SalonInformation,
 } from "@/lib/settings-validation";
@@ -42,17 +45,41 @@ export type SettingsFormState<Field extends string = never> =
 
 export type InformationField = keyof SalonInformation;
 export type FinancialField = keyof FinancialSettings;
+export type CorporateTaxField = keyof CorporateTax;
 
 type SettingsChanges = Partial<
-  SalonInformation & FinancialSettings & { logo: string | null; loginNotificationsEnabled: boolean }
+  SalonInformation & FinancialSettings & CorporateTax & { logo: string | null; loginNotificationsEnabled: boolean }
 >;
 type SettingsField = keyof SettingsChanges;
 
-const INFORMATION_FIELDS = ["name", "licenseNumber", "address", "phone", "email", "taxId"] as const;
+const INFORMATION_FIELDS = [
+  "name",
+  "licenseNumber",
+  "address",
+  "phone",
+  "email",
+  "taxId",
+  "licenseIssueDate",
+  "licenseExpiryDate",
+  "mainLicenseNumber",
+  "dcciNumber",
+] as const;
 const FINANCIAL_FIELDS = ["currency", "taxRate", "employeeSharePercentage"] as const;
+const CORPORATE_TAX_FIELDS = [
+  "corporateTaxRegistrationDate",
+  "corporateTaxPeriodStartMonth",
+  "firstTaxPeriodStart",
+  "firstTaxPeriodEnd",
+  "firstTaxReturnDueDate",
+] as const;
 
 // `audit.fields.name` and `audit.fields.phone` already label a user's own name and phone.
 const AUDIT_KEYS: Partial<Record<SettingsField, string>> = { name: "salonName", phone: "salonPhone" };
+
+/** A `@db.Date` value as its `YYYY-MM-DD` day, so dates compare and audit by calendar day. */
+function asDay<T>(value: T): Exclude<T, Date> | string {
+  return value instanceof Date ? dayOf(value) : (value as Exclude<T, Date>);
+}
 
 /**
  * Stores the fields that differ from the saved row, with their audit entry, in one
@@ -64,6 +91,7 @@ async function saveSettings(userId: string, next: SettingsChanges) {
     const changed = (Object.keys(next) as SettingsField[]).filter((field) => {
       const before = stored[field];
       const after = next[field];
+      if (before instanceof Date || after instanceof Date) return asDay(before) !== asDay(after);
       // A Decimal: "50.0" and a stored 50 are the same value.
       return before !== null && typeof before === "object" ? !before.equals(after as string) : before !== after;
     });
@@ -80,9 +108,11 @@ async function saveSettings(userId: string, next: SettingsChanges) {
           entity: "SalonSettings",
           entityId: SETTINGS_ID,
           oldValue: Object.fromEntries(
-            changed.map((field) => [AUDIT_KEYS[field] ?? field, stored[field]?.toString() ?? null]),
+            changed.map((field) => [AUDIT_KEYS[field] ?? field, asDay(stored[field])?.toString() ?? null]),
           ),
-          newValue: Object.fromEntries(changed.map((field) => [AUDIT_KEYS[field] ?? field, next[field] ?? null])),
+          newValue: Object.fromEntries(
+            changed.map((field) => [AUDIT_KEYS[field] ?? field, asDay(next[field]) ?? null]),
+          ),
         },
         tx,
       );
@@ -133,6 +163,13 @@ export async function updateSalonInformation(
   formData: FormData,
 ): Promise<SettingsFormState<InformationField>> {
   return updateFields(formData, INFORMATION_FIELDS, ["name"], salonInformationSchema);
+}
+
+export async function updateCorporateTax(
+  _prev: SettingsFormState<CorporateTaxField>,
+  formData: FormData,
+): Promise<SettingsFormState<CorporateTaxField>> {
+  return updateFields(formData, CORPORATE_TAX_FIELDS, [], corporateTaxSchema);
 }
 
 export async function updateFinancialSettings(

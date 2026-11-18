@@ -1,6 +1,6 @@
 # Kosh CRM - Project Overview
 
-<!-- blueprint:source-hash 7bd4f6d7df595421be33b0bbc80809136d8b4e389fd569423f42768e5db74c85 -->
+<!-- blueprint:source-hash e565c8fa5c6759ec731e5a856857bf1e73ae43c9233c6513e4e8c01270c23627 -->
 
 > Salon management and financial CRM for Kosh Salon: employees, services,
 > invoices, expenses, employee earnings, monthly settlements, reports,
@@ -127,6 +127,9 @@ passes.
 32. **Owner costs & net profit** - keep owner-paid costs out of the supervisor closing and show the owner's profit before corporate tax.
     - 32a. **Owner cost categories** - RENT/ELECTRICITY/WATER/INTERNET are Admin-only to add, edit, delete and see (list, details, reports, dashboard); closing statement net kept excludes them for everyone.
     - 32b. **Owner net profit** - Admin-only section under the closing statement (net kept - owner costs by category = owner net profit) and a yearly `/reports/profit-loss?year=YYYY` P&L (paid revenue, employee earnings, salon expenses, owner costs, net income before tax); printable, EN/AR, stores nothing.
+33. **Company registration & tax details** - trade license and UAE corporate tax registration in Settings; salon logo in emails and printable documents.
+    - 33a. **License & corporate tax details** - optional license issue/expiry dates, main license no., DCCI no. on the Information tab, plus a Corporate tax panel (registration date, period start month with derived end month, first period start/end, first return due date); dates validated, audited, EN/AR; nothing calculated, P&L stays Jan-Dec.
+    - 33b. **Logo in emails & documents** - uploaded Blob logo in login-notification and password-reset email headers and on the printable closing statement and P&L; salon name when no logo.
 
 Out of V1 (future): customers, appointments/calendar, inventory, POS/product
 sales, tips, receipt/PDF printing, invoice tax calculation, scheduled report and
@@ -220,6 +223,11 @@ PostgreSQL via Prisma. Money fields use `Decimal`. All models have `id`
 
 - `name`, `licenseNumber`, `address`, `phone`, `email`, `taxId` (strings),
   `logo` (string?, storage URL/key)
+- License (all optional): `licenseIssueDate`, `licenseExpiryDate` (Date?),
+  `mainLicenseNumber`, `dcciNumber` (strings)
+- Corporate tax (all optional): `corporateTaxRegistrationDate` (Date?),
+  `corporateTaxPeriodStartMonth` (Int? 1-12; end month = start + 11),
+  `firstTaxPeriodStart`, `firstTaxPeriodEnd`, `firstTaxReturnDueDate` (Date?)
 - `currency` (string, e.g. AED), `taxRate` (Decimal, stored only in V1),
   `employeeSharePercentage` (Decimal, default 50),
   `loginNotificationsEnabled` (Boolean, default true; salon-wide)
