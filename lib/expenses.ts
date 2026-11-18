@@ -45,6 +45,11 @@ export const SALON_CASH_EXPENSES = {
   category: { notIn: [...OWNER_COST_CATEGORIES] },
 } satisfies Prisma.SalonExpenseWhereInput;
 
+/** The owner costs alone: rent and utilities paid by the owner. Admin only. */
+export const OWNER_COST_EXPENSES = {
+  category: { in: [...OWNER_COST_CATEGORIES] },
+} satisfies Prisma.SalonExpenseWhereInput;
+
 /** Like `SINGLE_LINE_TEXT`, but line breaks are allowed. */
 export const MULTI_LINE_TEXT = /^(?:[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[‌‍\n])*$/u;
 

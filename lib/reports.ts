@@ -625,10 +625,7 @@ export function closingStatement<E extends { id: string; name: string }>(input: 
     if (row.status !== "PAID") totals.stillToPay = totals.stillToPay.plus(row.final);
   }
 
-  const expenses = input.salonExpensesByCategory
-    .map((row) => ({ category: row.id, count: row.count, total: row.amount ?? zero }))
-    .sort((a, b) => b.total.comparedTo(a.total) || a.category.localeCompare(b.category));
-  const salonExpenses = expenses.reduce((sum, row) => sum.plus(row.total), zero);
+  const { rows: expenses, total: salonExpenses } = categoryTotals(input.salonExpensesByCategory);
 
   const employeeEarnings = totals.earned.plus(totals.adjustments);
   const unsettledCount = unsettledRows.length;
@@ -651,3 +648,130 @@ export function closingStatement<E extends { id: string; name: string }>(input: 
 }
 
 export type ClosingStatement<E extends { id: string; name: string }> = ReturnType<typeof closingStatement<E>>;
+
+export interface CategoryTotal {
+  category: string;
+  count: number;
+  total: Prisma.Decimal;
+}
+
+/** Grouped expenses as rows, highest first, then by category, with their total. */
+function categoryTotals(grouped: readonly GroupedExpense[]): { rows: CategoryTotal[]; total: Prisma.Decimal } {
+  const zero = new Prisma.Decimal(0);
+  const rows = grouped
+    .map((row) => ({ category: row.id, count: row.count, total: row.amount ?? zero }))
+    .sort((a, b) => b.total.comparedTo(a.total) || a.category.localeCompare(b.category));
+  return { rows, total: rows.reduce((sum, row) => sum.plus(row.total), zero) };
+}
+
+/** Admin only: what the owner keeps after paying the owner costs out of the salon's net. */
+export function ownerNetProfit(input: { net: Prisma.Decimal; ownerCostsByCategory: readonly GroupedExpense[] }) {
+  const { rows, total } = categoryTotals(input.ownerCostsByCategory);
+  return { costs: rows, ownerCosts: total, profit: input.net.minus(total) };
+}
+
+export type OwnerNetProfit = ReturnType<typeof ownerNetProfit>;
+
+export const PROFIT_LOSS_PATH = "/reports/profit-loss";
+
+/** The earliest year the Profit & Loss page accepts in its URL. */
+const FIRST_PROFIT_LOSS_YEAR = 2000;
+
+/** A `YYYY` from `FIRST_PROFIT_LOSS_YEAR` to `currentYear`; anything else is dropped for `currentYear`. */
+export function parseProfitLossYear(value: string | string[] | undefined, currentYear: number): number {
+  if (typeof value !== "string" || !/^\d{4}$/.test(value)) return currentYear;
+  const year = Number(value);
+  return year >= FIRST_PROFIT_LOSS_YEAR && year <= currentYear ? year : currentYear;
+}
+
+/** Every year from the first one with paid revenue to `currentYear`, newest first. */
+export function profitLossYearOptions(firstYear: number | null, currentYear: number): number[] {
+  const start = Math.max(FIRST_PROFIT_LOSS_YEAR, Math.min(firstYear ?? currentYear, currentYear));
+  const years: number[] = [];
+  for (let year = currentYear; year >= start; year--) years.push(year);
+  return years;
+}
+
+export interface ProfitAndLossInput {
+  year: number;
+  /** The current salon month, `YYYY-MM`. Later months of the year are left out. */
+  currentMonth: string;
+  /** Each paid invoice of the year with its salon month. */
+  paidInvoices: readonly { employeeId: string; month: string; amount: Prisma.Decimal }[];
+  /** Each employee expense of the year with its month; only used to find who expects a settlement. */
+  employeeExpenses: readonly { employeeId: string; month: string }[];
+  /** The year's stored settlements with their month. */
+  settlements: readonly (Omit<SettlementReportInput<{ id: string; name: string }>, "periodStart" | "employee"> & {
+    employeeId: string;
+    month: string;
+  })[];
+  salonExpensesByCategory: readonly GroupedExpense[];
+  ownerCostsByCategory: readonly GroupedExpense[];
+}
+
+/**
+ * The owner's yearly Profit & Loss for the Jan–Dec tax period, before tax. Each month goes
+ * through `closingStatement`, so employee earnings and "provisional" mean exactly what they
+ * mean on the closing statement; the net before tax is the sum of the monthly owner profits.
+ */
+export function profitAndLoss(input: ProfitAndLossInput) {
+  const zero = new Prisma.Decimal(0);
+  const lastMonth = String(input.year) === input.currentMonth.slice(0, 4) ? input.currentMonth : `${input.year}-12`;
+  const months: string[] = [];
+  for (let month = `${input.year}-01`; month <= lastMonth; month = shiftMonth(month, 1)) months.push(month);
+
+  let paidRevenue = zero;
+  let invoiceCount = 0;
+  let employeeEarnings = zero;
+  const provisionalMonths: string[] = [];
+
+  for (const month of months) {
+    const invoices = input.paidInvoices.filter((row) => row.month === month);
+    const paidByEmployee = new Map<string, Prisma.Decimal>();
+    for (const row of invoices) {
+      paidByEmployee.set(row.employeeId, (paidByEmployee.get(row.employeeId) ?? zero).plus(row.amount));
+    }
+    const expectedIds = new Set([
+      ...invoices.map((row) => row.employeeId),
+      ...input.employeeExpenses.filter((row) => row.month === month).map((row) => row.employeeId),
+    ]);
+    const statement = closingStatement({
+      paidRevenue: invoices.reduce((sum, row) => sum.plus(row.amount), zero),
+      invoiceCount: invoices.length,
+      paidByEmployee,
+      // Names are never shown on the P&L; the id is enough for matching.
+      expectedEmployees: [...expectedIds].map((id) => ({ id, name: id })),
+      settlements: input.settlements
+        .filter((row) => row.month === month)
+        .map((row) => ({ ...row, employee: { id: row.employeeId, name: row.employeeId } })),
+      salonExpensesByCategory: [],
+    });
+
+    paidRevenue = paidRevenue.plus(statement.paidRevenue);
+    invoiceCount += statement.invoiceCount;
+    employeeEarnings = employeeEarnings.plus(statement.employeeEarnings);
+    // The current month cannot be settled yet; `inProgress` covers it.
+    if (statement.provisional && month !== input.currentMonth) provisionalMonths.push(month);
+  }
+
+  const salon = categoryTotals(input.salonExpensesByCategory);
+  const owner = categoryTotals(input.ownerCostsByCategory);
+  const inProgress = lastMonth === input.currentMonth;
+
+  return {
+    year: input.year,
+    paidRevenue,
+    invoiceCount,
+    employeeEarnings,
+    salonExpenses: salon.rows,
+    salonExpensesTotal: salon.total,
+    ownerCosts: owner.rows,
+    ownerCostsTotal: owner.total,
+    netBeforeTax: paidRevenue.minus(employeeEarnings).minus(salon.total).minus(owner.total),
+    provisionalMonths,
+    inProgress,
+    provisional: inProgress || provisionalMonths.length > 0,
+  };
+}
+
+export type ProfitAndLoss = ReturnType<typeof profitAndLoss>;

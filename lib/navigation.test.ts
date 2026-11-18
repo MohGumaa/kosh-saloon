@@ -3,7 +3,7 @@ import { PERMISSION_KEYS, ROLE_DEFAULTS } from "@/lib/auth/permissions";
 import { NAVIGATION, visibleNavGroups, visibleNavKeys } from "@/lib/navigation";
 
 const allItems = NAVIGATION.flatMap((group) => group.items.map((item) => item.key));
-const withoutAdminOnly = allItems.filter((key) => key !== "auditLog");
+const withoutAdminOnly = allItems.filter((key) => key !== "auditLog" && key !== "profitLoss");
 
 describe("visibleNavKeys", () => {
   it("shows an ADMIN every item", () => {
@@ -14,7 +14,7 @@ describe("visibleNavKeys", () => {
     expect(visibleNavKeys(new Set(PERMISSION_KEYS), "SUPERVISOR")).toEqual(withoutAdminOnly);
   });
 
-  it("shows a default Supervisor everything except settings and the audit log", () => {
+  it("shows a default Supervisor everything except settings and the admin-only items", () => {
     expect(visibleNavKeys(new Set(ROLE_DEFAULTS.SUPERVISOR), "SUPERVISOR")).toEqual(
       withoutAdminOnly.filter((key) => key !== "settings"),
     );
@@ -114,5 +114,12 @@ describe("NAVIGATION", () => {
     const closing = NAVIGATION.flatMap((group) => group.items).find((item) => item.key === "closingStatement");
 
     expect(closing?.href).toBe("/reports/closing");
+  });
+
+  it("links the Profit & Loss item to its report, for an ADMIN only", () => {
+    const profitLoss = NAVIGATION.flatMap((group) => group.items).find((item) => item.key === "profitLoss");
+
+    expect(profitLoss?.href).toBe("/reports/profit-loss");
+    expect(profitLoss?.adminOnly).toBe(true);
   });
 });

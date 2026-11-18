@@ -5,13 +5,15 @@
 import { Prisma } from "@/generated/prisma/client";
 import { bucketExpenses, bucketInvoices, chartBuckets } from "@/lib/dashboard";
 import { db } from "@/lib/db";
-import { SALON_CASH_EXPENSES, dateValue } from "@/lib/expenses";
+import { OWNER_COST_EXPENSES, SALON_CASH_EXPENSES, dateValue } from "@/lib/expenses";
 import { SALON_TIME_ZONE, salonDayRange } from "@/lib/invoices";
-import { paidRevenueWhere } from "@/lib/earnings";
+import { paidRevenueWhere, salonMonth } from "@/lib/earnings";
 import {
   closingStatement,
   employeePerformanceRows,
+  ownerNetProfit,
   performanceFigures,
+  profitAndLoss,
   settlementReportTotals,
   type EmployeeReportSections,
   type ExpenseSections,
@@ -340,15 +342,32 @@ export async function loadSettlementReport(
 
 const CLOSING_EMPLOYEE = { id: true, name: true, image: true, isActive: true } as const;
 
+/** The stored settlement figures both closing views read. */
+const SETTLEMENT_FIGURES = {
+  status: true,
+  totalRevenue: true,
+  sharePercentage: true,
+  employeeShare: true,
+  totalExpenses: true,
+  totalAdjustments: true,
+  finalAmount: true,
+} as const;
+
+const groupedExpenses = (
+  rows: readonly { category: string; _sum: { amount: Prisma.Decimal | null }; _count: { _all: number } }[],
+): GroupedExpense[] => rows.map((row) => ({ id: row.category, amount: row._sum.amount, count: row._count._all }));
+
 /**
  * One completed month's closing statement. Runs only after `canViewClosingStatement`; the
- * number of queries does not depend on the number of employees.
+ * number of queries does not depend on the number of employees. `ownerCosts` (Admin only)
+ * adds one query and the owner net profit below the shared figures.
  */
-export async function loadClosingStatement(month: string, locale?: string) {
+export async function loadClosingStatement(month: string, locale: string | undefined, ownerCosts: boolean) {
   const { periodStart, periodEnd } = monthPeriod(month);
   const paid = paidRevenueWhere(month);
+  const dates = { gte: periodStart, lte: periodEnd };
 
-  const [settings, revenue, revenueByEmployee, expensesByEmployee, settlements, salonByCategory, first] =
+  const [settings, revenue, revenueByEmployee, expensesByEmployee, settlements, salonByCategory, first, ownerByCategory] =
     await Promise.all([
       getSalonSettings(),
       db.invoice.aggregate({ where: paid, _sum: { amount: true }, _count: { _all: true } }),
@@ -356,25 +375,24 @@ export async function loadClosingStatement(month: string, locale?: string) {
       db.employeeExpense.groupBy({ by: ["employeeId"], where: expensesWhere(month) }),
       db.employeeSettlement.findMany({
         where: { periodStart },
-        select: {
-          status: true,
-          totalRevenue: true,
-          sharePercentage: true,
-          employeeShare: true,
-          totalExpenses: true,
-          totalAdjustments: true,
-          finalAmount: true,
-          employee: { select: CLOSING_EMPLOYEE },
-        },
+        select: { ...SETTLEMENT_FIGURES, employee: { select: CLOSING_EMPLOYEE } },
       }),
       db.salonExpense.groupBy({
         by: ["category"],
         // Owner costs (rent, utilities) are paid by the owner, not from the salon cash, for every viewer.
-        where: { date: { gte: periodStart, lte: periodEnd }, ...SALON_CASH_EXPENSES },
+        where: { date: dates, ...SALON_CASH_EXPENSES },
         _sum: { amount: true },
         _count: { _all: true },
       }),
       db.employeeSettlement.aggregate({ _min: { periodStart: true } }),
+      ownerCosts
+        ? db.salonExpense.groupBy({
+            by: ["category"],
+            where: { date: dates, ...OWNER_COST_EXPENSES },
+            _sum: { amount: true },
+            _count: { _all: true },
+          })
+        : null,
     ]);
 
   // The same rule `generateSettlements` uses: paid invoices or employee expenses in the month.
@@ -387,26 +405,87 @@ export async function loadClosingStatement(month: string, locale?: string) {
       ? []
       : await db.user.findMany({ where: { id: { in: unsettledIds } }, select: CLOSING_EMPLOYEE });
 
+  const statement = closingStatement({
+    paidRevenue: revenue._sum.amount ?? new Prisma.Decimal(0),
+    invoiceCount: revenue._count._all,
+    paidByEmployee: new Map(
+      revenueByEmployee.map((row) => [row.employeeId, row._sum.amount ?? new Prisma.Decimal(0)]),
+    ),
+    expectedEmployees: unsettled,
+    settlements,
+    salonExpensesByCategory: groupedExpenses(salonByCategory),
+    locale,
+  });
+
   return {
     currency: settings.currency,
     salon: { name: settings.name, licenseNumber: settings.licenseNumber, logo: settings.logo },
     firstMonth: first._min.periodStart ? monthOf(first._min.periodStart) : null,
-    ...closingStatement({
-      paidRevenue: revenue._sum.amount ?? new Prisma.Decimal(0),
-      invoiceCount: revenue._count._all,
-      paidByEmployee: new Map(
-        revenueByEmployee.map((row) => [row.employeeId, row._sum.amount ?? new Prisma.Decimal(0)]),
-      ),
-      expectedEmployees: unsettled,
-      settlements,
-      salonExpensesByCategory: salonByCategory.map((row) => ({
-        id: row.category,
-        amount: row._sum.amount,
-        count: row._count._all,
-      })),
-      locale,
-    }),
+    ...statement,
+    owner: ownerByCategory
+      ? ownerNetProfit({ net: statement.net, ownerCostsByCategory: groupedExpenses(ownerByCategory) })
+      : null,
   };
 }
 
 export type ClosingStatementData = Awaited<ReturnType<typeof loadClosingStatement>>;
+
+/**
+ * The owner's yearly Profit & Loss. Runs only for an ADMIN (`canSeeOwnerCosts`). The number
+ * of queries does not depend on months or employees; paid invoices are read as rows and put
+ * into salon months here, as the dashboard chart does.
+ */
+export async function loadProfitAndLoss(year: number, currentMonth: string) {
+  const lastMonth = String(year) === currentMonth.slice(0, 4) ? currentMonth : `${year}-12`;
+  const { periodStart } = monthPeriod(`${year}-01`);
+  const { periodStart: lastPeriod, periodEnd } = monthPeriod(lastMonth);
+  const dates = { gte: periodStart, lte: periodEnd };
+
+  const [settings, invoices, employeeExpenses, settlements, salonByCategory, ownerByCategory, first] =
+    await Promise.all([
+      getSalonSettings(),
+      db.invoice.findMany({
+        where: { status: "PAID", createdAt: salonDayRange(`${year}-01-01`, periodEnd.toISOString().slice(0, 10)) },
+        select: { employeeId: true, createdAt: true, amount: true },
+      }),
+      db.employeeExpense.findMany({ where: { date: dates }, select: { employeeId: true, date: true } }),
+      db.employeeSettlement.findMany({
+        where: { periodStart: { gte: periodStart, lte: lastPeriod } },
+        select: { ...SETTLEMENT_FIGURES, employeeId: true, periodStart: true },
+      }),
+      db.salonExpense.groupBy({
+        by: ["category"],
+        where: { date: dates, ...SALON_CASH_EXPENSES },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      db.salonExpense.groupBy({
+        by: ["category"],
+        where: { date: dates, ...OWNER_COST_EXPENSES },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      db.invoice.aggregate({ where: { status: "PAID" }, _min: { createdAt: true } }),
+    ]);
+
+  return {
+    currency: settings.currency,
+    salon: { name: settings.name, licenseNumber: settings.licenseNumber, logo: settings.logo },
+    firstYear: first._min.createdAt ? Number(salonMonth(first._min.createdAt).slice(0, 4)) : null,
+    ...profitAndLoss({
+      year,
+      currentMonth,
+      paidInvoices: invoices.map((row) => ({
+        employeeId: row.employeeId,
+        month: salonMonth(row.createdAt),
+        amount: row.amount,
+      })),
+      employeeExpenses: employeeExpenses.map((row) => ({ employeeId: row.employeeId, month: monthOf(row.date) })),
+      settlements: settlements.map(({ periodStart: start, ...row }) => ({ ...row, month: monthOf(start) })),
+      salonExpensesByCategory: groupedExpenses(salonByCategory),
+      ownerCostsByCategory: groupedExpenses(ownerByCategory),
+    }),
+  };
+}
+
+export type ProfitAndLossData = Awaited<ReturnType<typeof loadProfitAndLoss>>;

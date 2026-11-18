@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getPermissions } from "@/lib/auth/authorize";
 import { requireSession } from "@/lib/auth/current-user";
 import { salonMonth, shiftMonth } from "@/lib/earnings";
-import { dateValue } from "@/lib/expenses";
+import { canSeeOwnerCosts, dateValue } from "@/lib/expenses";
 import { SALON_TIME_ZONE } from "@/lib/invoices";
 import { nameLabels } from "@/lib/names";
 import { canViewClosingStatement } from "@/lib/reports";
@@ -44,7 +44,7 @@ export default async function ClosingStatementPage({ searchParams }: PageProps<"
   const month = parseSettlementMonth((await searchParams).month, current);
   const locale = await getLocale();
   const [data, t, tSettlements, tExpenses] = await Promise.all([
-    loadClosingStatement(month, locale),
+    loadClosingStatement(month, locale, canSeeOwnerCosts(user)),
     getTranslations("closingStatement"),
     getTranslations("settlements"),
     getTranslations("expenses"),
@@ -361,6 +361,93 @@ export default async function ClosingStatementPage({ searchParams }: PageProps<"
           <p className="mt-3 text-xs text-muted-foreground">{t("summary.formula")}</p>
         </section>
       </article>
+
+      {data.owner && (
+        // Admin only, and never printed: the printed sheet is the one shared with the supervisor.
+        <section
+          aria-labelledby="closing-owner"
+          className="min-w-0 rounded-2xl border bg-card p-6 text-card-foreground shadow-card sm:p-10 print:hidden"
+        >
+          <h2 id="closing-owner" className="text-lg font-semibold">
+            {t("owner.title")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("owner.hint")}</p>
+          <div className="mt-4 overflow-x-auto">
+            <table aria-labelledby="closing-owner" className="w-full text-sm">
+              <thead>
+                <tr className="border-b-2 border-foreground/70 text-muted-foreground">
+                  <th scope="col" className={cn(headCell, "text-start")}>
+                    {t("columns.category")}
+                  </th>
+                  <th scope="col" className={cn(headCell, "text-end")}>
+                    {t("columns.entries")}
+                  </th>
+                  <th scope="col" className={cn(headCell, "text-end")}>
+                    {t("columns.amount")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                <tr>
+                  <th scope="row" className="px-3 py-2.5 text-start font-medium">
+                    {t("summary.net")}
+                    {data.provisional && (
+                      <span className={cn(markerClass, "bg-warning-soft text-warning")}>{t("provisional.badge")}</span>
+                    )}
+                  </th>
+                  <td />
+                  <td className={numberCell}>{money(data.net)}</td>
+                </tr>
+                {data.owner.costs.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-3 py-2.5 text-muted-foreground">
+                      {t("owner.empty")}
+                    </td>
+                  </tr>
+                ) : (
+                  data.owner.costs.map((row) => (
+                    <tr key={row.category}>
+                      <th scope="row" className="px-3 py-2.5 ps-6 text-start font-normal">
+                        {tExpenses(`categories.${row.category}`)}
+                      </th>
+                      <td className={numberCell}>{count.format(row.count)}</td>
+                      <td className={numberCell}>{money(row.total.negated())}</td>
+                    </tr>
+                  ))
+                )}
+                <tr>
+                  <th scope="row" className="px-3 py-2.5 text-start font-medium">
+                    {t("owner.totalCosts")}
+                  </th>
+                  <td />
+                  <td className={numberCell}>{money(data.owner.ownerCosts.negated())}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-foreground/70">
+                  <th scope="row" className="px-3 py-3 text-start font-semibold">
+                    {t("owner.profit")}
+                    {data.provisional && (
+                      <span className={cn(markerClass, "bg-warning-soft text-warning")}>{t("provisional.badge")}</span>
+                    )}
+                  </th>
+                  <td />
+                  <td
+                    className={cn(
+                      numberCell,
+                      "py-3 text-lg font-semibold",
+                      data.owner.profit.isNegative() ? "text-destructive" : "text-success",
+                    )}
+                  >
+                    <span dir="ltr">{price.format(data.owner.profit.toNumber())}</span>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">{t("owner.formula")}</p>
+        </section>
+      )}
     </div>
   );
 }

@@ -289,7 +289,7 @@ describe("permission management", () => {
 });
 
 describe("navigation", () => {
-  it("shows the audit log to an ADMIN only and settings to no default role", () => {
+  it("shows the audit log and Profit & Loss to an ADMIN only and settings to no default role", () => {
     expectRow((a) => visibleNavKeys(a.permissions, a.role), {
       admin: [
         "dashboard",
@@ -303,6 +303,7 @@ describe("navigation", () => {
         "employeeEarnings",
         "settlements",
         "closingStatement",
+        "profitLoss",
         "settings",
         "auditLog",
       ],

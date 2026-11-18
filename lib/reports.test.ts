@@ -13,7 +13,12 @@ import {
   canViewRevenueReport,
   expenseBreakdown,
   expenseSections,
+  ownerNetProfit,
+  parseProfitLossYear,
   parseRevenueReport,
+  profitAndLoss,
+  profitLossYearOptions,
+  type ProfitAndLossInput,
   reportHref,
   revenueSections,
   parseSettlementReport,
@@ -717,5 +722,194 @@ describe("closingStatement", () => {
     expect(result.expenses).toEqual([]);
     expect(result.net.toFixed(2)).toBe("0.00");
     expect(result.provisional).toBe(false);
+  });
+});
+
+describe("ownerNetProfit", () => {
+  const d = (value: string | number) => new Prisma.Decimal(value);
+
+  it("subtracts the owner costs by category from net kept", () => {
+    const result = ownerNetProfit({
+      net: d("1649.50"),
+      ownerCostsByCategory: [
+        { id: "INTERNET", amount: d("300"), count: 1 },
+        { id: "RENT", amount: d("1000"), count: 1 },
+      ],
+    });
+    expect(result.costs.map((row) => row.category)).toEqual(["RENT", "INTERNET"]);
+    expect(result.ownerCosts.toFixed(2)).toBe("1300.00");
+    expect(result.profit.toFixed(2)).toBe("349.50");
+  });
+
+  it("equals net kept when there are no owner costs", () => {
+    const result = ownerNetProfit({ net: d("500"), ownerCostsByCategory: [] });
+    expect(result.costs).toEqual([]);
+    expect(result.ownerCosts.toFixed(2)).toBe("0.00");
+    expect(result.profit.toFixed(2)).toBe("500.00");
+  });
+
+  it("allows a negative profit", () => {
+    const result = ownerNetProfit({ net: d("200"), ownerCostsByCategory: [{ id: "RENT", amount: d("1000"), count: 1 }] });
+    expect(result.profit.toFixed(2)).toBe("-800.00");
+  });
+});
+
+describe("profitAndLoss", () => {
+  const d = (value: string | number) => new Prisma.Decimal(value);
+  const settled = (employeeId: string, month: string, revenue: string, share: string, adjustments = "0") => ({
+    employeeId,
+    month,
+    status: "APPROVED" as const,
+    totalRevenue: d(revenue),
+    sharePercentage: d(50),
+    employeeShare: d(share),
+    totalExpenses: d(0),
+    totalAdjustments: d(adjustments),
+    finalAmount: d(share).plus(adjustments),
+  });
+  const empty: ProfitAndLossInput = {
+    year: 2025,
+    currentMonth: "2026-11",
+    paidInvoices: [],
+    employeeExpenses: [],
+    settlements: [],
+    salonExpensesByCategory: [],
+    ownerCostsByCategory: [],
+  };
+
+  it("follows the worked example: revenue − earnings − salon expenses − owner costs", () => {
+    const result = profitAndLoss({
+      ...empty,
+      paidInvoices: [
+        { employeeId: "e1", month: "2025-03", amount: d("3000") },
+        { employeeId: "e1", month: "2025-03", amount: d("2000") },
+      ],
+      settlements: [settled("e1", "2025-03", "5000", "2500")],
+      salonExpensesByCategory: [{ id: "SUPPLIES", amount: d("300"), count: 2 }],
+      ownerCostsByCategory: [{ id: "RENT", amount: d("1000"), count: 1 }],
+    });
+    expect(result.paidRevenue.toFixed(2)).toBe("5000.00");
+    expect(result.invoiceCount).toBe(2);
+    expect(result.employeeEarnings.toFixed(2)).toBe("2500.00");
+    expect(result.salonExpensesTotal.toFixed(2)).toBe("300.00");
+    expect(result.ownerCostsTotal.toFixed(2)).toBe("1000.00");
+    expect(result.netBeforeTax.toFixed(2)).toBe("1200.00");
+    expect(result.provisional).toBe(false);
+    expect(result.inProgress).toBe(false);
+  });
+
+  it("equals the sum of each month's closing net minus owner costs", () => {
+    const input: ProfitAndLossInput = {
+      ...empty,
+      paidInvoices: [
+        { employeeId: "e1", month: "2025-01", amount: d("4000") },
+        { employeeId: "e2", month: "2025-01", amount: d("1000") },
+        { employeeId: "e1", month: "2025-07", amount: d("2500") },
+        { employeeId: "e2", month: "2025-12", amount: d("800.40") },
+      ],
+      settlements: [
+        settled("e1", "2025-01", "4000", "2000", "-50"),
+        settled("e2", "2025-01", "1000", "500"),
+        settled("e1", "2025-07", "2500", "1250", "100"),
+        settled("e2", "2025-12", "800.40", "400.20"),
+      ],
+      salonExpensesByCategory: [{ id: "SUPPLIES", amount: d("700"), count: 4 }],
+      ownerCostsByCategory: [
+        { id: "RENT", amount: d("12000"), count: 12 },
+        { id: "WATER", amount: d("240.10"), count: 12 },
+      ],
+    };
+    const monthly = ["2025-01", "2025-07", "2025-12"].map((month) =>
+      closingStatement({
+        paidRevenue: input.paidInvoices
+          .filter((row) => row.month === month)
+          .reduce((sum, row) => sum.plus(row.amount), d(0)),
+        invoiceCount: 0,
+        paidByEmployee: new Map(),
+        expectedEmployees: [],
+        settlements: input.settlements
+          .filter((row) => row.month === month)
+          .map((row) => ({ ...row, employee: { id: row.employeeId, name: row.employeeId } })),
+        salonExpensesByCategory: [],
+      }),
+    );
+    const expected = monthly.reduce((sum, month) => sum.plus(month.net), d(0)).minus("700").minus("12240.10");
+    const result = profitAndLoss(input);
+    expect(result.netBeforeTax.toFixed(2)).toBe(expected.toFixed(2));
+    expect(result.netBeforeTax.toFixed(2)).toBe("-8839.90");
+    expect(result.salonExpenses.map((row) => row.category)).toEqual(["SUPPLIES"]);
+    expect(result.ownerCosts.map((row) => row.category)).toEqual(["RENT", "WATER"]);
+    expect(result.provisional).toBe(false);
+  });
+
+  it("lists months with an unsettled employee or an out-of-date settlement", () => {
+    const result = profitAndLoss({
+      ...empty,
+      paidInvoices: [
+        { employeeId: "e1", month: "2025-02", amount: d("1000") },
+        { employeeId: "e1", month: "2025-05", amount: d("900") },
+      ],
+      employeeExpenses: [{ employeeId: "e2", month: "2025-09" }],
+      // February has no settlement; May's stored revenue no longer matches.
+      settlements: [settled("e1", "2025-05", "1000", "500")],
+    });
+    expect(result.provisionalMonths).toEqual(["2025-02", "2025-05", "2025-09"]);
+    expect(result.provisional).toBe(true);
+    // Only stored settlements count as earnings.
+    expect(result.employeeEarnings.toFixed(2)).toBe("500.00");
+    expect(result.netBeforeTax.toFixed(2)).toBe("1400.00");
+  });
+
+  it("marks the current year in progress and leaves later months out", () => {
+    const result = profitAndLoss({
+      ...empty,
+      year: 2026,
+      currentMonth: "2026-11",
+      paidInvoices: [
+        { employeeId: "e1", month: "2026-10", amount: d("1000") },
+        { employeeId: "e1", month: "2026-11", amount: d("400") },
+        { employeeId: "e1", month: "2026-12", amount: d("999") },
+      ],
+      settlements: [settled("e1", "2026-10", "1000", "500")],
+    });
+    expect(result.inProgress).toBe(true);
+    expect(result.provisional).toBe(true);
+    // The current month is unsettled by nature and is not listed.
+    expect(result.provisionalMonths).toEqual([]);
+    expect(result.paidRevenue.toFixed(2)).toBe("1400.00");
+    expect(result.invoiceCount).toBe(2);
+  });
+
+  it("returns zeros for an empty year", () => {
+    const result = profitAndLoss(empty);
+    expect(result.netBeforeTax.toFixed(2)).toBe("0.00");
+    expect(result.salonExpenses).toEqual([]);
+    expect(result.ownerCosts).toEqual([]);
+    expect(result.provisional).toBe(false);
+  });
+});
+
+describe("parseProfitLossYear", () => {
+  it.each([
+    ["2025", 2025],
+    ["2026", 2026],
+    ["2027", 2026],
+    ["1999", 2026],
+    ["abc", 2026],
+    ["20255", 2026],
+    [undefined, 2026],
+    [["2024", "2025"], 2026],
+  ] as const)("reads %j as %i", (value, expected) => {
+    expect(parseProfitLossYear(value as string | string[] | undefined, 2026)).toBe(expected);
+  });
+});
+
+describe("profitLossYearOptions", () => {
+  it("lists every year from the first paid revenue to now, newest first", () => {
+    expect(profitLossYearOptions(2023, 2026)).toEqual([2026, 2025, 2024, 2023]);
+  });
+
+  it("offers only the current year without paid revenue", () => {
+    expect(profitLossYearOptions(null, 2026)).toEqual([2026]);
   });
 });

@@ -59,6 +59,8 @@ export const NAVIGATION: NavGroup[] = [
       { key: "settlements", href: "/reports/settlements", permissions: ["settlements.view"] },
       // The page also requires reports.view and settlements.view, and never shows to Staff.
       { key: "closingStatement", href: "/reports/closing", permissions: ["expenses.view"] },
+      // Owner figures: the role alone decides, as for every owner cost.
+      { key: "profitLoss", href: "/reports/profit-loss", adminOnly: true },
     ],
   },
   {

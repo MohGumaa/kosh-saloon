@@ -26,6 +26,7 @@
     "employeeEarnings": "Employee Earnings",
     "settlements": "Settlements",
     "closingStatement": "Closing Statement",
+    "profitLoss": "Profit & Loss",
     "settings": "Settings",
     "auditLog": "Audit Log",
     "comingSoon": "Coming soon",
@@ -1006,6 +1007,52 @@
       "unsettled": "{count, plural, one {# employee has} other {# employees have}} activity this month but no settlement, so their pay is not deducted yet.",
       "outOfDate": "{count, plural, one {# settlement no longer matches} other {# settlements no longer match}} the current paid invoices.",
       "open": "Open this month's settlements"
+    },
+    "owner": {
+      "title": "Owner net profit",
+      "hint": "Only an Admin sees this section. It is not included when the statement is printed.",
+      "totalCosts": "Total owner costs",
+      "profit": "Owner net profit",
+      "empty": "No owner costs this month.",
+      "formula": "Owner net profit = net the salon keeps − owner costs (rent, electricity, water and internet)."
+    }
+  },
+  "profitLoss": {
+    "title": "Profit & Loss",
+    "description": "The owner's yearly result for the January–December corporate tax period, before tax.",
+    "loading": "Loading the profit and loss statement",
+    "year": "Year",
+    "show": "Show",
+    "print": "Print / Save as PDF",
+    "sheetLabel": "Profit & Loss statement",
+    "period": "January – December {year}",
+    "license": "Trade licence",
+    "generated": "Generated {date}",
+    "empty": "No revenue, settlements or expenses are recorded for this year.",
+    "note": "Before corporate tax. No tax is calculated.",
+    "columns": {
+      "item": "Item",
+      "entries": "Entries",
+      "amount": "Amount"
+    },
+    "lines": {
+      "revenue": "Paid revenue",
+      "invoices": "{count, plural, =0 {No paid invoices} one {# paid invoice} other {# paid invoices}}",
+      "employeeEarnings": "Employee earnings (salaries)",
+      "earningsHint": "Earned + adjustments from each month's saved settlements",
+      "salonExpenses": "Salon expenses",
+      "salonExpensesTotal": "Total salon expenses",
+      "noSalonExpenses": "No salon expenses this year.",
+      "ownerCosts": "Owner costs",
+      "ownerCostsTotal": "Total owner costs",
+      "noOwnerCosts": "No owner costs this year.",
+      "net": "Net income before tax"
+    },
+    "provisional": {
+      "title": "These figures are provisional",
+      "badge": "Provisional",
+      "months": "These months are not fully settled, so their employee earnings may be incomplete:",
+      "inProgress": "The year is still in progress. The current month cannot be settled yet, so its revenue is counted without its employee earnings."
     }
   },
   "employeeReport": {
