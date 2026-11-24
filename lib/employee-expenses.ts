@@ -4,7 +4,15 @@
  */
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { dateValue, descriptionSchema } from "@/lib/expenses";
+import {
+  DEFAULT_EXPENSE_PERIOD,
+  EXPENSE_PERIODS,
+  activeExpensePeriod,
+  dateValue,
+  descriptionSchema,
+  expensePeriodRange,
+  type ExpensePeriod,
+} from "@/lib/expenses";
 import { isCalendarDate } from "@/lib/invoices";
 import { priceSchema } from "@/lib/services";
 
@@ -42,12 +50,14 @@ export type EmployeeExpenseInput = z.infer<ReturnType<typeof employeeExpenseSche
 
 export interface EmployeeExpenseFilters {
   category?: EmployeeExpenseCategoryValue;
+  /** Set only when it is not the default and no From or To date is set. */
+  period?: ExpensePeriod;
   /** `YYYY-MM-DD`, inclusive. */
   from?: string;
   to?: string;
 }
 
-const FILTER_KEYS = ["category", "from", "to"] as const;
+const FILTER_KEYS = ["category", "period", "from", "to"] as const;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -70,20 +80,29 @@ export function parseEmployeeExpenseFilters(params: SearchParams): EmployeeExpen
     if (validTo) filters.to = validTo;
   }
 
+  const period = EXPENSE_PERIODS.find((key) => key === first(params.period));
+  if (period && period !== DEFAULT_EXPENSE_PERIOD && !filters.from && !filters.to) filters.period = period;
+
   return filters;
 }
 
-/** One employee's deductions matching these filters. */
+/**
+ * One employee's deductions matching these filters. Without a From or To date, the period
+ * applies (this month by default); `today` is the salon day.
+ */
 export function employeeExpenseWhere(
   employeeId: string,
   filters: EmployeeExpenseFilters,
+  today: string,
 ): Prisma.EmployeeExpenseWhereInput {
   const where: Prisma.EmployeeExpenseWhereInput = { employeeId };
   if (filters.category) where.category = filters.category;
-  if (filters.from || filters.to) {
+  const period = activeExpensePeriod(filters);
+  const range = period ? expensePeriodRange(period, today) : { from: filters.from, to: filters.to };
+  if (range && (range.from || range.to)) {
     where.date = {
-      ...(filters.from && { gte: dateValue(filters.from) }),
-      ...(filters.to && { lte: dateValue(filters.to) }),
+      ...(range.from && { gte: dateValue(range.from) }),
+      ...(range.to && { lte: dateValue(range.to) }),
     };
   }
   return where;

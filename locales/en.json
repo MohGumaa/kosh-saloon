@@ -648,7 +648,16 @@
       "create": "Add a cash advance, withdrawal, or other deduction for this employee.",
       "view": "No deductions have been recorded for this employee.",
       "noMatchTitle": "No matching deductions",
-      "noMatch": "No deductions match these filters."
+      "noMatch": "No deductions match these filters.",
+      "monthTitle": "No deductions this month",
+      "month": "No deductions have been recorded for this employee this month."
+    },
+    "periods": {
+      "label": "Deduction period",
+      "month": "This month",
+      "previousMonth": "Previous month",
+      "year": "This year",
+      "all": "All time"
     },
     "pagination": {
       "label": "Deduction pages",

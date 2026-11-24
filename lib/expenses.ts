@@ -137,7 +137,7 @@ export function expensePeriodRange(period: ExpensePeriod, today: string): { from
 }
 
 /** The period the list shows: none while a From or To date is set. */
-export function activeExpensePeriod(filters: ExpenseFilters): ExpensePeriod | null {
+export function activeExpensePeriod(filters: Pick<ExpenseFilters, "period" | "from" | "to">): ExpensePeriod | null {
   return filters.from || filters.to ? null : (filters.period ?? DEFAULT_EXPENSE_PERIOD);
 }
 

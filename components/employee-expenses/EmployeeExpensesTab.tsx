@@ -13,6 +13,13 @@ import {
   employeeExpenseWhere,
   parseEmployeeExpenseFilters,
 } from "@/lib/employee-expenses";
+import {
+  DEFAULT_EXPENSE_PERIOD,
+  EXPENSE_PERIODS,
+  activeExpensePeriod,
+  salonToday,
+  type ExpensePeriod,
+} from "@/lib/expenses";
 import { getSalonSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +27,11 @@ const COLUMNS = ["date", "category", "amount", "description", "createdBy"] as co
 
 const linkClass =
   "rounded-md font-medium text-primary-text underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring";
+
+const chipClass =
+  "flex h-9 items-center rounded-xl border px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring";
+
+const activeChipClass = "border-primary bg-primary text-primary-foreground hover:bg-primary-hover";
 
 interface EmployeeExpensesTabProps {
   employeeId: string;
@@ -31,7 +43,16 @@ interface EmployeeExpensesTabProps {
 export async function EmployeeExpensesTab({ employeeId, searchParams, canCreate }: EmployeeExpensesTabProps) {
   const filters = parseEmployeeExpenseFilters(searchParams);
   const filtered = Object.keys(filters).length > 0;
-  const where = employeeExpenseWhere(employeeId, filters);
+  const where = employeeExpenseWhere(employeeId, filters, salonToday());
+  const activePeriod = activeExpensePeriod(filters);
+  // All time with no category: an empty list means nothing was ever recorded.
+  const noExpensesAtAll = activePeriod === "all" && !filters.category;
+  // A period link keeps the category but replaces any From/To dates.
+  const periodHref = (period: ExpensePeriod) =>
+    employeeExpenseListHref(employeeId, {
+      category: filters.category,
+      period: period === DEFAULT_EXPENSE_PERIOD ? undefined : period,
+    });
   const clearHref = employeeExpenseListHref(employeeId, {});
   const newHref = `/employees/${employeeId}/expenses/new`;
 
@@ -93,6 +114,26 @@ export async function EmployeeExpensesTab({ employeeId, searchParams, canCreate 
       >
         {/* Keeps the submitted filters on this tab. */}
         <input type="hidden" name="tab" value="expenses" />
+        <nav aria-label={t("periods.label")} className="sm:col-span-2 lg:col-span-4">
+          <ul className="flex flex-wrap gap-2">
+            {EXPENSE_PERIODS.map((period) => {
+              const active = activePeriod === period;
+              return (
+                <li key={period}>
+                  <Link
+                    href={periodHref(period)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(chipClass, active && activeChipClass)}
+                  >
+                    {t(`periods.${period}`)}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {/* Keeps the chosen period when the form is submitted without dates. */}
+        {filters.period && <input type="hidden" name="period" value={filters.period} />}
         <div className="flex flex-col gap-2 sm:col-span-2">
           <label htmlFor="filter-category" className="text-sm font-medium">
             {t("filters.category")}
@@ -136,7 +177,21 @@ export async function EmployeeExpensesTab({ employeeId, searchParams, canCreate 
       {/* min-w-0 lets the card shrink below the table, so the table scrolls instead of widening the page. */}
       <section className="min-w-0 rounded-2xl border bg-card p-5 text-card-foreground shadow-card lg:p-6">
         {expenses.length === 0 ? (
-          filtered ? (
+          noExpensesAtAll ? (
+            <EmptyState
+              icon={Wallet}
+              title={t("empty.title")}
+              description={t(canCreate ? "empty.create" : "empty.view")}
+              headingLevel="h3"
+              action={
+                canCreate && (
+                  <Link href={newHref} className={cn(linkClass, "text-sm")}>
+                    {t("new")}
+                  </Link>
+                )
+              }
+            />
+          ) : filtered ? (
             <EmptyState
               icon={Wallet}
               title={t("empty.noMatchTitle")}
@@ -149,17 +204,16 @@ export async function EmployeeExpensesTab({ employeeId, searchParams, canCreate 
               }
             />
           ) : (
+            // The default view is this month, so an empty list may only mean an empty month.
             <EmptyState
               icon={Wallet}
-              title={t("empty.title")}
-              description={t(canCreate ? "empty.create" : "empty.view")}
+              title={t("empty.monthTitle")}
+              description={t("empty.month")}
               headingLevel="h3"
               action={
-                canCreate && (
-                  <Link href={newHref} className={cn(linkClass, "text-sm")}>
-                    {t("new")}
-                  </Link>
-                )
+                <Link href={periodHref("all")} className={cn(linkClass, "text-sm")}>
+                  {t("periods.all")}
+                </Link>
               }
             />
           )

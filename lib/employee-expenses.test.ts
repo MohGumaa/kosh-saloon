@@ -77,19 +77,46 @@ describe("parseEmployeeExpenseFilters", () => {
     expect(parseEmployeeExpenseFilters({ from: "2026-10-01" })).toEqual({ from: "2026-10-01" });
     expect(parseEmployeeExpenseFilters({ to: ["2026-10-01", "2026-10-09"] })).toEqual({ to: "2026-10-01" });
   });
+
+  it("keeps a non-default period, but not the default, an unknown one, or one beside a date", () => {
+    expect(parseEmployeeExpenseFilters({ period: "previousMonth" })).toEqual({ period: "previousMonth" });
+    expect(parseEmployeeExpenseFilters({ period: "all", category: "OTHER" })).toEqual({ period: "all", category: "OTHER" });
+    expect(parseEmployeeExpenseFilters({ period: "month" })).toEqual({});
+    expect(parseEmployeeExpenseFilters({ period: "forever" })).toEqual({});
+    expect(parseEmployeeExpenseFilters({ period: "year", to: "2026-10-01" })).toEqual({ to: "2026-10-01" });
+  });
 });
 
+const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
+
 describe("employeeExpenseWhere", () => {
-  it("always limits the list to the one employee", () => {
-    expect(employeeExpenseWhere("emp1", {})).toEqual({ employeeId: "emp1" });
+  it("defaults to this month for the one employee", () => {
+    expect(employeeExpenseWhere("emp1", {}, TODAY)).toEqual({
+      employeeId: "emp1",
+      date: { gte: day("2026-10-01"), lte: day(TODAY) },
+    });
   });
 
-  it("bounds the date column inclusively and matches the category", () => {
-    expect(employeeExpenseWhere("emp1", { category: "OTHER", from: "2026-09-01", to: "2026-09-30" })).toEqual({
+  it("covers the previous month, across a year boundary", () => {
+    expect(employeeExpenseWhere("emp1", { period: "previousMonth" }, "2027-01-15").date).toEqual({
+      gte: day("2026-12-01"),
+      lte: day("2026-12-31"),
+    });
+  });
+
+  it("has no date limit for all time", () => {
+    expect(employeeExpenseWhere("emp1", { period: "all" }, TODAY)).toEqual({ employeeId: "emp1" });
+  });
+
+  it("uses From and To dates instead of a period, inclusively, and matches the category", () => {
+    expect(
+      employeeExpenseWhere("emp1", { category: "OTHER", from: "2026-09-01", to: "2026-09-30" }, TODAY),
+    ).toEqual({
       employeeId: "emp1",
       category: "OTHER",
-      date: { gte: new Date("2026-09-01T00:00:00.000Z"), lte: new Date("2026-09-30T00:00:00.000Z") },
+      date: { gte: day("2026-09-01"), lte: day("2026-09-30") },
     });
+    expect(employeeExpenseWhere("emp1", { from: "2026-09-01" }, TODAY).date).toEqual({ gte: day("2026-09-01") });
   });
 });
 
@@ -100,5 +127,13 @@ describe("employeeExpenseListHref", () => {
     expect(employeeExpenseListHref("emp1", { from: "2026-10-01" }, 3)).toBe(
       "/employees/emp1?tab=expenses&from=2026-10-01&page=3",
     );
+  });
+
+  it("keeps the period and round-trips through the parser", () => {
+    const filters = { category: "OTHER", period: "previousMonth" } as const;
+    const href = employeeExpenseListHref("emp1", filters, 2);
+    expect(href).toBe("/employees/emp1?tab=expenses&category=OTHER&period=previousMonth&page=2");
+    const params = Object.fromEntries(new URL(href, "http://x").searchParams);
+    expect(parseEmployeeExpenseFilters(params)).toEqual(filters);
   });
 });
