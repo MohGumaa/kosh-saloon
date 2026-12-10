@@ -14,6 +14,10 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(loginUrl);
 }
 
+// Public assets (icons, manifest, the email logo) skip the check: browsers, search engines
+// and mail clients fetch them without a session.
 export const config = {
-  matcher: ["/((?!login|forgot-password|reset-password|api/health|_next/static|_next/image|favicon\\.ico).*)"],
+  matcher: [
+    "/((?!login|forgot-password|reset-password|api/health|_next/static|_next/image|manifest\\.webmanifest|.*\\.(?:ico|png|jpg|jpeg|webp|svg)$).*)",
+  ],
 };
