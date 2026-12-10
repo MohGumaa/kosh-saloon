@@ -32,7 +32,7 @@ describe("loginNotificationEmail", () => {
     expect(html).toContain('<html lang="en" dir="ltr">');
     expect(text).toContain("10:30");
     expect(text).toContain("203.0.113.5");
-    expect(html).toContain('<a href="http://app.test/forgot-password">');
+    expect(html).toContain('<a href="http://app.test/forgot-password"');
   });
 
   it("writes right-to-left Arabic for an Arabic user", () => {
@@ -52,7 +52,8 @@ describe("passwordResetEmail", () => {
 
     expect(subject).toBe("Reset your Kosh CRM password");
     expect(html).toContain("&lt;i&gt;Sara&lt;/i&gt;");
-    expect(html).toContain('<a href="http://app.test/reset-password?token=abc&amp;x=1">');
+    expect(html).toContain('<a href="http://app.test/reset-password?token=abc&amp;x=1"');
+    expect(html).not.toContain("token=abc&x=1");
     expect(text).toContain(resetUrl);
   });
 
@@ -77,11 +78,23 @@ describe("email header", () => {
     }
   });
 
-  it("shows the salon name and no image when no logo is set", () => {
+  it("falls back to the bundled app logo when no logo is set", () => {
     for (const { html } of [loginNotificationEmail({ ...login, salon }), passwordResetEmail({ ...reset, salon })]) {
-      expect(html).not.toContain("<img");
-      expect(html).toMatch(/<div style="margin-bottom:24px"><p [^>]*>Kosh Salon<\/p><\/div>/);
+      expect(html).toMatch(/<img src="https?:\/\/[^"]+\/logo\.png" alt="Kosh Salon"/);
+      expect(html).toMatch(/<p [^>]*>Kosh Salon<\/p>/);
     }
+  });
+
+  it("puts sign-in facts in labelled rows and the warning above the button", () => {
+    const { html } = loginNotificationEmail(login);
+    expect(html).toContain(">Time (UTC)</p>");
+    expect(html).toContain(">203.0.113.5</p>");
+    expect(html.indexOf("If this was not you")).toBeLessThan(html.indexOf(">Reset your password</a>"));
+  });
+
+  it("names the salon in the footer, escaped", () => {
+    const html = passwordResetEmail({ ...reset, salon: { name: `<b>Kosh</b>`, logo: null } }).html;
+    expect(html).toContain("This is an automated message from &lt;b&gt;Kosh&lt;/b&gt;.");
   });
 
   it("escapes an HTML salon name in the heading and in the alt text", () => {
