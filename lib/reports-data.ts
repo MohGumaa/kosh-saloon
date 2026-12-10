@@ -441,7 +441,7 @@ export async function loadProfitAndLoss(year: number, currentMonth: string) {
   const { periodStart: lastPeriod, periodEnd } = monthPeriod(lastMonth);
   const dates = { gte: periodStart, lte: periodEnd };
 
-  const [settings, invoices, employeeExpenses, settlements, salonByCategory, ownerByCategory, first] =
+  const [settings, invoices, employeeExpenses, settlements, byCategory, first] =
     await Promise.all([
       getSalonSettings(),
       db.invoice.findMany({
@@ -453,15 +453,10 @@ export async function loadProfitAndLoss(year: number, currentMonth: string) {
         where: { periodStart: { gte: periodStart, lte: lastPeriod } },
         select: { ...SETTLEMENT_FIGURES, employeeId: true, periodStart: true },
       }),
+      // Every category, owner costs included: the page is Admin only.
       db.salonExpense.groupBy({
         by: ["category"],
-        where: { date: dates, ...SALON_CASH_EXPENSES },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
-      db.salonExpense.groupBy({
-        by: ["category"],
-        where: { date: dates, ...OWNER_COST_EXPENSES },
+        where: { date: dates },
         _sum: { amount: true },
         _count: { _all: true },
       }),
@@ -482,8 +477,7 @@ export async function loadProfitAndLoss(year: number, currentMonth: string) {
       })),
       employeeExpenses: employeeExpenses.map((row) => ({ employeeId: row.employeeId, month: monthOf(row.date) })),
       settlements: settlements.map(({ periodStart: start, ...row }) => ({ ...row, month: monthOf(start) })),
-      salonExpensesByCategory: groupedExpenses(salonByCategory),
-      ownerCostsByCategory: groupedExpenses(ownerByCategory),
+      expensesByCategory: groupedExpenses(byCategory),
     }),
   };
 }

@@ -1028,7 +1028,7 @@
   },
   "profitLoss": {
     "title": "Profit & Loss",
-    "description": "The owner's yearly result for the January–December corporate tax period, before tax.",
+    "description": "The yearly result for the January–December corporate tax period.",
     "loading": "Loading the profit and loss statement",
     "year": "Year",
     "show": "Show",
@@ -1038,28 +1038,25 @@
     "license": "Trade licence",
     "generated": "Generated {date}",
     "empty": "No revenue, settlements or expenses are recorded for this year.",
-    "note": "Before corporate tax. No tax is calculated.",
     "columns": {
       "item": "Item",
       "entries": "Entries",
       "amount": "Amount"
     },
     "lines": {
-      "revenue": "Paid revenue",
+      "revenueGroup": "Revenue",
+      "revenue": "Sales revenue",
       "invoices": "{count, plural, =0 {No paid invoices} one {# paid invoice} other {# paid invoices}}",
-      "employeeEarnings": "Employee earnings (salaries)",
+      "revenueTotal": "Total revenue",
+      "expenses": "Expenses",
+      "employeeEarnings": "Salary",
       "earningsHint": "Earned + adjustments from each month's saved settlements",
-      "salonExpenses": "Salon expenses",
-      "salonExpensesTotal": "Total salon expenses",
-      "noSalonExpenses": "No salon expenses this year.",
-      "ownerCosts": "Owner costs",
-      "ownerCostsTotal": "Total owner costs",
-      "noOwnerCosts": "No owner costs this year.",
-      "net": "Net income before tax"
+      "noExpenses": "No other expenses this year.",
+      "expensesTotal": "Total expenses",
+      "net": "Net income"
     },
     "provisional": {
       "title": "These figures are provisional",
-      "badge": "Provisional",
       "months": "These months are not fully settled, so their employee earnings may be incomplete:",
       "inProgress": "The year is still in progress. The current month cannot be settled yet, so its revenue is counted without its employee earnings."
     }

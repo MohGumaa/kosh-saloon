@@ -773,11 +773,10 @@ describe("profitAndLoss", () => {
     paidInvoices: [],
     employeeExpenses: [],
     settlements: [],
-    salonExpensesByCategory: [],
-    ownerCostsByCategory: [],
+    expensesByCategory: [],
   };
 
-  it("follows the worked example: revenue − earnings − salon expenses − owner costs", () => {
+  it("follows the worked example: revenue − (salary + every expense category)", () => {
     const result = profitAndLoss({
       ...empty,
       paidInvoices: [
@@ -785,20 +784,22 @@ describe("profitAndLoss", () => {
         { employeeId: "e1", month: "2025-03", amount: d("2000") },
       ],
       settlements: [settled("e1", "2025-03", "5000", "2500")],
-      salonExpensesByCategory: [{ id: "SUPPLIES", amount: d("300"), count: 2 }],
-      ownerCostsByCategory: [{ id: "RENT", amount: d("1000"), count: 1 }],
+      expensesByCategory: [
+        { id: "SUPPLIES", amount: d("300"), count: 2 },
+        { id: "RENT", amount: d("1000"), count: 1 },
+      ],
     });
     expect(result.paidRevenue.toFixed(2)).toBe("5000.00");
     expect(result.invoiceCount).toBe(2);
     expect(result.employeeEarnings.toFixed(2)).toBe("2500.00");
-    expect(result.salonExpensesTotal.toFixed(2)).toBe("300.00");
-    expect(result.ownerCostsTotal.toFixed(2)).toBe("1000.00");
-    expect(result.netBeforeTax.toFixed(2)).toBe("1200.00");
+    expect(result.categoryExpensesTotal.toFixed(2)).toBe("1300.00");
+    expect(result.totalExpenses.toFixed(2)).toBe("3800.00");
+    expect(result.netIncome.toFixed(2)).toBe("1200.00");
     expect(result.provisional).toBe(false);
     expect(result.inProgress).toBe(false);
   });
 
-  it("equals the sum of each month's closing net minus owner costs", () => {
+  it("equals the sum of each month's closing net minus every expense category", () => {
     const input: ProfitAndLossInput = {
       ...empty,
       paidInvoices: [
@@ -813,8 +814,8 @@ describe("profitAndLoss", () => {
         settled("e1", "2025-07", "2500", "1250", "100"),
         settled("e2", "2025-12", "800.40", "400.20"),
       ],
-      salonExpensesByCategory: [{ id: "SUPPLIES", amount: d("700"), count: 4 }],
-      ownerCostsByCategory: [
+      expensesByCategory: [
+        { id: "SUPPLIES", amount: d("700"), count: 4 },
         { id: "RENT", amount: d("12000"), count: 12 },
         { id: "WATER", amount: d("240.10"), count: 12 },
       ],
@@ -835,10 +836,11 @@ describe("profitAndLoss", () => {
     );
     const expected = monthly.reduce((sum, month) => sum.plus(month.net), d(0)).minus("700").minus("12240.10");
     const result = profitAndLoss(input);
-    expect(result.netBeforeTax.toFixed(2)).toBe(expected.toFixed(2));
-    expect(result.netBeforeTax.toFixed(2)).toBe("-8839.90");
-    expect(result.salonExpenses.map((row) => row.category)).toEqual(["SUPPLIES"]);
-    expect(result.ownerCosts.map((row) => row.category)).toEqual(["RENT", "WATER"]);
+    expect(result.netIncome.toFixed(2)).toBe(expected.toFixed(2));
+    expect(result.netIncome.toFixed(2)).toBe("-8839.90");
+    expect(result.totalExpenses.toFixed(2)).toBe(result.paidRevenue.minus(result.netIncome).toFixed(2));
+    // One list, owner costs mixed in, highest first.
+    expect(result.expenses.map((row) => row.category)).toEqual(["RENT", "SUPPLIES", "WATER"]);
     expect(result.provisional).toBe(false);
   });
 
@@ -857,7 +859,7 @@ describe("profitAndLoss", () => {
     expect(result.provisional).toBe(true);
     // Only stored settlements count as earnings.
     expect(result.employeeEarnings.toFixed(2)).toBe("500.00");
-    expect(result.netBeforeTax.toFixed(2)).toBe("1400.00");
+    expect(result.netIncome.toFixed(2)).toBe("1400.00");
   });
 
   it("marks the current year in progress and leaves later months out", () => {
@@ -882,9 +884,9 @@ describe("profitAndLoss", () => {
 
   it("returns zeros for an empty year", () => {
     const result = profitAndLoss(empty);
-    expect(result.netBeforeTax.toFixed(2)).toBe("0.00");
-    expect(result.salonExpenses).toEqual([]);
-    expect(result.ownerCosts).toEqual([]);
+    expect(result.netIncome.toFixed(2)).toBe("0.00");
+    expect(result.totalExpenses.toFixed(2)).toBe("0.00");
+    expect(result.expenses).toEqual([]);
     expect(result.provisional).toBe(false);
   });
 });

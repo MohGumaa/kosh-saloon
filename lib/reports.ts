@@ -705,14 +705,15 @@ export interface ProfitAndLossInput {
     employeeId: string;
     month: string;
   })[];
-  salonExpensesByCategory: readonly GroupedExpense[];
-  ownerCostsByCategory: readonly GroupedExpense[];
+  /** Every salon expense category of the year, owner costs included. */
+  expensesByCategory: readonly GroupedExpense[];
 }
 
 /**
- * The owner's yearly Profit & Loss for the Jan–Dec tax period, before tax. Each month goes
- * through `closingStatement`, so employee earnings and "provisional" mean exactly what they
- * mean on the closing statement; the net before tax is the sum of the monthly owner profits.
+ * The yearly Profit & Loss for the Jan–Dec tax period. Each month goes through
+ * `closingStatement`, so employee earnings and "provisional" mean exactly what they mean on
+ * the closing statement. Salary (employee earnings) and every expense category, owner costs
+ * included, make up the total expenses; net income = paid revenue − total expenses.
  */
 export function profitAndLoss(input: ProfitAndLossInput) {
   const zero = new Prisma.Decimal(0);
@@ -754,8 +755,8 @@ export function profitAndLoss(input: ProfitAndLossInput) {
     if (statement.provisional && month !== input.currentMonth) provisionalMonths.push(month);
   }
 
-  const salon = categoryTotals(input.salonExpensesByCategory);
-  const owner = categoryTotals(input.ownerCostsByCategory);
+  const expenses = categoryTotals(input.expensesByCategory);
+  const totalExpenses = employeeEarnings.plus(expenses.total);
   const inProgress = lastMonth === input.currentMonth;
 
   return {
@@ -763,11 +764,10 @@ export function profitAndLoss(input: ProfitAndLossInput) {
     paidRevenue,
     invoiceCount,
     employeeEarnings,
-    salonExpenses: salon.rows,
-    salonExpensesTotal: salon.total,
-    ownerCosts: owner.rows,
-    ownerCostsTotal: owner.total,
-    netBeforeTax: paidRevenue.minus(employeeEarnings).minus(salon.total).minus(owner.total),
+    expenses: expenses.rows,
+    categoryExpensesTotal: expenses.total,
+    totalExpenses,
+    netIncome: paidRevenue.minus(totalExpenses),
     provisionalMonths,
     inProgress,
     provisional: inProgress || provisionalMonths.length > 0,

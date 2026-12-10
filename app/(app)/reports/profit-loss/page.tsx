@@ -28,8 +28,6 @@ const headCell = "px-3 py-2 text-xs font-medium";
 const linkClass =
   "rounded-md font-medium text-primary-text underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring";
 
-const markerClass = "ms-2 rounded-full px-2 py-0.5 text-xs font-normal whitespace-nowrap";
-
 export default async function ProfitLossPage({ searchParams }: PageProps<"/reports/profit-loss">) {
   const { user } = await requireSession();
   // Owner figures: the role alone decides, as for every owner cost.
@@ -64,11 +62,10 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
   const isEmpty =
     data.paidRevenue.isZero() &&
     data.employeeEarnings.isZero() &&
-    data.salonExpenses.length === 0 &&
-    data.ownerCosts.length === 0;
-  const negative = data.netBeforeTax.isNegative();
+    data.expenses.length === 0;
+  const negative = data.netIncome.isNegative();
 
-  const categoryRows = (rows: CategoryTotal[], emptyLabel: string) =>
+  const categoryRows = (rows: readonly CategoryTotal[], emptyLabel: string) =>
     rows.length === 0 ? (
       <tr>
         <td colSpan={3} className="px-3 py-2.5 ps-6 text-muted-foreground">
@@ -82,7 +79,7 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
             {tExpenses(`categories.${row.category}`)}
           </th>
           <td className={numberCell}>{count.format(row.count)}</td>
-          <td className={numberCell}>{money(row.total.negated())}</td>
+          <td className={numberCell}>{money(row.total)}</td>
         </tr>
       ))
     );
@@ -96,12 +93,12 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
   );
 
   const subtotal = (label: string, amount: Prisma.Decimal) => (
-    <tr className="border-t border-foreground/40 font-medium">
+    <tr className="break-inside-avoid border-t border-foreground/40 font-medium">
       <th scope="row" className="px-3 py-2.5 text-start">
         {label}
       </th>
       <td />
-      <td className={numberCell}>{money(amount.negated(), true)}</td>
+      <td className={numberCell}>{money(amount, true)}</td>
     </tr>
   );
 
@@ -120,9 +117,9 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
       {data.provisional && (
         <div
           role="status"
-          className="flex gap-3 rounded-2xl border border-warning/40 bg-warning-soft p-4 text-sm print:border-black print:bg-white"
+          className="flex gap-3 rounded-2xl border border-warning/40 bg-warning-soft p-4 text-sm print:hidden"
         >
-          <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-warning print:text-black" />
+          <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
           <div className="flex flex-col gap-1">
             <p className="font-semibold">{t("provisional.title")}</p>
             {data.inProgress && <p>{t("provisional.inProgress")}</p>}
@@ -134,10 +131,9 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
                     const label = monthName.format(dateValue(`${month}-01`));
                     return (
                       <li key={month}>
-                        <Link href={`${CLOSING_STATEMENT_PATH}?month=${month}`} className={cn(linkClass, "print:hidden")}>
+                        <Link href={`${CLOSING_STATEMENT_PATH}?month=${month}`} className={linkClass}>
                           {label}
                         </Link>
-                        <span className="hidden print:inline">{label}</span>
                       </li>
                     );
                   })}
@@ -201,41 +197,35 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
               </tr>
             </thead>
             <tbody>
+              {groupHeading(t("lines.revenueGroup"))}
               <tr className="break-inside-avoid">
-                <th scope="row" className="px-3 py-2.5 text-start font-semibold">
+                <th scope="row" className="px-3 py-2.5 ps-6 text-start font-normal">
                   {t("lines.revenue")}
                 </th>
                 <td className={cn(numberCell, "text-muted-foreground")}>
                   {t("lines.invoices", { count: data.invoiceCount })}
                 </td>
-                <td className={numberCell}>{money(data.paidRevenue, true)}</td>
+                <td className={numberCell}>{money(data.paidRevenue)}</td>
               </tr>
+              {subtotal(t("lines.revenueTotal"), data.paidRevenue)}
+            </tbody>
+            <tbody>
+              {groupHeading(t("lines.expenses"))}
               <tr className="break-inside-avoid">
-                <th scope="row" className="px-3 py-2.5 text-start font-semibold">
+                <th scope="row" className="px-3 py-2.5 ps-6 text-start font-normal">
                   {t("lines.employeeEarnings")}
-                  <span className="block text-xs font-normal text-muted-foreground">{t("lines.earningsHint")}</span>
+                  <span className="block text-xs text-muted-foreground print:hidden">{t("lines.earningsHint")}</span>
                 </th>
                 <td />
-                <td className={numberCell}>{money(data.employeeEarnings.negated(), true)}</td>
+                <td className={numberCell}>{money(data.employeeEarnings)}</td>
               </tr>
-            </tbody>
-            <tbody>
-              {groupHeading(t("lines.salonExpenses"))}
-              {categoryRows(data.salonExpenses, t("lines.noSalonExpenses"))}
-              {subtotal(t("lines.salonExpensesTotal"), data.salonExpensesTotal)}
-            </tbody>
-            <tbody>
-              {groupHeading(t("lines.ownerCosts"))}
-              {categoryRows(data.ownerCosts, t("lines.noOwnerCosts"))}
-              {subtotal(t("lines.ownerCostsTotal"), data.ownerCostsTotal)}
+              {categoryRows(data.expenses, t("lines.noExpenses"))}
+              {subtotal(t("lines.expensesTotal"), data.totalExpenses)}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-foreground">
                 <th scope="row" className="px-3 py-4 text-start text-base font-semibold">
                   {t("lines.net")}
-                  {data.provisional && (
-                    <span className={cn(markerClass, "bg-warning-soft text-warning")}>{t("provisional.badge")}</span>
-                  )}
                 </th>
                 <td />
                 <td
@@ -245,13 +235,12 @@ export default async function ProfitLossPage({ searchParams }: PageProps<"/repor
                     negative ? "text-destructive" : "text-success",
                   )}
                 >
-                  <span dir="ltr">{price.format(data.netBeforeTax.toNumber())}</span>
+                  <span dir="ltr">{price.format(data.netIncome.toNumber())}</span>
                 </td>
               </tr>
             </tfoot>
           </table>
         </div>
-        <p className="mt-4 text-xs text-muted-foreground">{t("note")}</p>
       </article>
     </div>
   );
