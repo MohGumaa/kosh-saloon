@@ -44,9 +44,9 @@ export function LogoForm({ logo, readOnly }: LogoFormProps) {
 
   return (
     <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-      <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted">
+      <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
         {logo ? (
-          <Image src={logo} alt={t("logo.alt")} width={112} height={112} className="size-full object-contain" />
+          <Image src={logo} alt={t("logo.alt")} width={112} height={112} className="size-full object-cover" />
         ) : (
           <div className="flex flex-col items-center gap-1 p-2 text-center text-xs text-muted-foreground">
             <ImageIcon aria-hidden className="size-6" />
@@ -62,34 +62,41 @@ export function LogoForm({ logo, readOnly }: LogoFormProps) {
               {t(`errors.${uploadError ?? removeError}`)}
             </FormMessage>
           )}
-          <form ref={formRef} action={uploadAction} onSubmit={checkSize} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="field-logo">{t("logo.file")}</Label>
-              <Input
-                id="field-logo"
-                name="logo"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                required
-                aria-describedby="field-logo-hint"
-                onChange={() => setTooLarge(false)}
-                className="h-12 rounded-xl px-4 py-2.5"
-              />
-              <p id="field-logo-hint" className="text-xs text-muted-foreground">
-                {t("logo.description")}
-              </p>
-            </div>
-            <Button type="submit" size="lg" disabled={busy} className="h-11 self-start rounded-xl px-5">
+          <form
+            id="logo-upload-form"
+            ref={formRef}
+            action={uploadAction}
+            onSubmit={checkSize}
+            className="flex flex-col gap-2"
+          >
+            <Label htmlFor="field-logo">{t("logo.file")}</Label>
+            <Input
+              id="field-logo"
+              name="logo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              required
+              aria-describedby="field-logo-hint"
+              onChange={() => setTooLarge(false)}
+              className="h-12 rounded-xl px-4 py-2.5"
+            />
+            <p id="field-logo-hint" className="text-xs text-muted-foreground">
+              {t("logo.description")}
+            </p>
+          </form>
+          {/* Forms cannot nest, so Upload submits its form through the form attribute and sits beside Remove. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" form="logo-upload-form" size="lg" disabled={busy} className="h-11 rounded-xl px-5">
               {uploading ? t("logo.uploading") : t("logo.upload")}
             </Button>
-          </form>
-          {logo && (
-            <form action={removeAction}>
-              <Button type="submit" variant="outline" size="lg" disabled={busy} className="h-11 rounded-xl px-5">
-                {removing ? t("logo.removing") : t("logo.remove")}
-              </Button>
-            </form>
-          )}
+            {logo && (
+              <form action={removeAction}>
+                <Button type="submit" variant="destructive" size="lg" disabled={busy} className="h-11 rounded-xl px-5">
+                  {removing ? t("logo.removing") : t("logo.remove")}
+                </Button>
+              </form>
+            )}
+          </div>
         </div>
       )}
     </div>

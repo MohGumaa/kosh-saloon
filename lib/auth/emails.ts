@@ -25,11 +25,32 @@ function translatorFor(language: Language) {
   };
 }
 
-function layout(lang: string, dir: string, paragraphs: string[], link: { href: string; label: string }): string {
+/** Salon branding for the email header; logo is the public Blob URL, or null when none was uploaded. */
+export interface EmailSalon {
+  name: string;
+  logo: string | null;
+}
+
+// Mail clients often block remote images, so the alt text (the salon name) is the visible fallback.
+function header(salon: EmailSalon): string {
+  const name = escapeHtml(salon.name);
+  const content = salon.logo
+    ? `<img src="${escapeHtml(salon.logo)}" alt="${name}" height="64" style="max-height:64px;width:auto">`
+    : `<p style="margin:0;font-size:20px;font-weight:600">${name}</p>`;
+  return `<div style="margin-bottom:24px">${content}</div>`;
+}
+
+function layout(
+  lang: string,
+  dir: string,
+  salon: EmailSalon,
+  paragraphs: string[],
+  link: { href: string; label: string },
+): string {
   const body = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
   return (
     `<!doctype html><html lang="${lang}" dir="${dir}"><body style="font-family:sans-serif;line-height:1.5">` +
-    `${body}<p><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></p></body></html>`
+    `${header(salon)}${body}<p><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></p></body></html>`
   );
 }
 
@@ -40,6 +61,7 @@ export interface LoginNotificationDetails {
   ipAddress: string;
   userAgent: string;
   forgotPasswordUrl: string;
+  salon: EmailSalon;
 }
 
 export function loginNotificationEmail(details: LoginNotificationDetails): Content {
@@ -63,7 +85,7 @@ export function loginNotificationEmail(details: LoginNotificationDetails): Conte
   return {
     subject: t("login.subject"),
     text: [...paragraphs, `${linkLabel}: ${details.forgotPasswordUrl}`].join("\n\n"),
-    html: layout(locale, dir, paragraphs, { href: details.forgotPasswordUrl, label: linkLabel }),
+    html: layout(locale, dir, details.salon, paragraphs, { href: details.forgotPasswordUrl, label: linkLabel }),
   };
 }
 
@@ -71,6 +93,7 @@ export interface PasswordResetDetails {
   name: string;
   language: Language;
   resetUrl: string;
+  salon: EmailSalon;
 }
 
 export function passwordResetEmail(details: PasswordResetDetails): Content {
@@ -81,6 +104,6 @@ export function passwordResetEmail(details: PasswordResetDetails): Content {
   return {
     subject: t("reset.subject"),
     text: [...paragraphs, `${linkLabel}: ${details.resetUrl}`].join("\n\n"),
-    html: layout(locale, dir, paragraphs, { href: details.resetUrl, label: linkLabel }),
+    html: layout(locale, dir, details.salon, paragraphs, { href: details.resetUrl, label: linkLabel }),
   };
 }

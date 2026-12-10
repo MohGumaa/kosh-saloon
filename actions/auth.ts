@@ -157,7 +157,8 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
 
     afterResponse("login notification email", async () => {
       // The salon-wide switch is read here, after the response, so checking it never slows or fails sign-in.
-      if (!(await getSalonSettings()).loginNotificationsEnabled) return;
+      const settings = await getSalonSettings();
+      if (!settings.loginNotificationsEnabled) return;
       await sendEmail({
         to: user.email,
         ...loginNotificationEmail({
@@ -167,6 +168,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
           ipAddress,
           userAgent,
           forgotPasswordUrl: appUrl("/forgot-password"),
+          salon: { name: settings.name, logo: settings.logo },
         }),
       });
     });
@@ -224,6 +226,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
 
     // The token is written after the response too, so active accounts do not answer more slowly.
     afterResponse("password reset email", async () => {
+      const settings = await getSalonSettings();
       const token = generateToken();
       await db.$transaction([
         db.passwordResetToken.deleteMany({ where: { userId: user.id } }),
@@ -237,6 +240,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
           name: user.name,
           language: user.language,
           resetUrl: appUrl(`/reset-password?token=${encodeURIComponent(token)}`),
+          salon: { name: settings.name, logo: settings.logo },
         }),
       });
     });

@@ -93,7 +93,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.afterCallbacks.length = 0;
   mocks.consumeAttempt.mockImplementation(async () => true);
-  mocks.db.salonSettings.findUnique.mockResolvedValue({ id: "salon", loginNotificationsEnabled: true });
+  mocks.db.salonSettings.findUnique.mockResolvedValue({
+    id: "salon",
+    name: "Kosh Salon",
+    logo: null,
+    loginNotificationsEnabled: true,
+  });
 });
 
 describe("login", () => {
@@ -180,6 +185,7 @@ describe("login", () => {
     expect(mocks.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: "sara@kosh.ae", subject: "New sign-in to Kosh CRM" }),
     );
+    expect(mocks.sendEmail.mock.calls[0][0].html).toContain(">Kosh Salon</p>");
     expect(mocks.deleteExpiredRateLimits).toHaveBeenCalled();
     expect(mocks.deleteExpiredSessions).toHaveBeenCalled();
   });
