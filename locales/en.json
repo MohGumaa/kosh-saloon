@@ -992,7 +992,7 @@
     "expenses": {
       "title": "Salon expenses",
       "empty": "No salon expenses this month.",
-      "ownerCostsNote": "Rent, electricity, water and internet are owner costs and are not included."
+      "ownerCostsNote": "Rent, electricity and internet are owner costs and are not included."
     },
     "columns": {
       "earned": "Earned",
@@ -1023,7 +1023,7 @@
       "totalCosts": "Total owner costs",
       "profit": "Owner net profit",
       "empty": "No owner costs this month.",
-      "formula": "Owner net profit = net the salon keeps − owner costs (rent, electricity, water and internet)."
+      "formula": "Owner net profit = net the salon keeps − owner costs (rent, electricity and internet)."
     }
   },
   "profitLoss": {

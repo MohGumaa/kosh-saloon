@@ -191,12 +191,13 @@ describe("owner costs", () => {
   const admin = { role: "ADMIN" };
   const supervisor = { role: "SUPERVISOR" };
   const staff = { role: "STAFF" };
-  const shared = ["SUPPLIES", "EQUIPMENT", "MAINTENANCE", "MARKETING", "OTHER"];
+  const shared = ["WATER", "SUPPLIES", "EQUIPMENT", "MAINTENANCE", "MARKETING", "OTHER"];
 
-  it("marks rent, electricity, water and internet as owner costs", () => {
-    expect([...OWNER_COST_CATEGORIES]).toEqual(["RENT", "ELECTRICITY", "WATER", "INTERNET"]);
-    expect(EXPENSE_CATEGORIES.filter(isOwnerCost)).toEqual(["RENT", "ELECTRICITY", "WATER", "INTERNET"]);
+  it("marks rent, electricity and internet as owner costs", () => {
+    expect([...OWNER_COST_CATEGORIES]).toEqual(["RENT", "ELECTRICITY", "INTERNET"]);
+    expect(EXPENSE_CATEGORIES.filter(isOwnerCost)).toEqual(["RENT", "ELECTRICITY", "INTERNET"]);
     expect(isOwnerCost("SUPPLIES")).toBe(false);
+    expect(isOwnerCost("WATER")).toBe(false);
   });
 
   it("lets only an ADMIN see them", () => {
@@ -226,7 +227,7 @@ describe("owner costs", () => {
     expect(all.AND).toBeUndefined();
     expect(expenseWhere(filters, TODAY, { ownerCosts: true })).toEqual(all);
     expect(expenseWhere(filters, TODAY, { ownerCosts: false })).toEqual({ ...all, AND: [SALON_CASH_EXPENSES] });
-    expect(SALON_CASH_EXPENSES).toEqual({ category: { notIn: ["RENT", "ELECTRICITY", "WATER", "INTERNET"] } });
+    expect(SALON_CASH_EXPENSES).toEqual({ category: { notIn: ["RENT", "ELECTRICITY", "INTERNET"] } });
   });
 
   it("still leaves owner costs out when a filter names one", () => {

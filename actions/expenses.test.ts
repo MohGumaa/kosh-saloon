@@ -318,7 +318,7 @@ describe("owner costs (ADMIN only)", () => {
 
   it("reports a stored owner cost as not found to a supervisor deleting it", async () => {
     signIn(supervisor);
-    mocks.tx.salonExpense.findUnique.mockResolvedValue({ ...stored, category: "WATER" });
+    mocks.tx.salonExpense.findUnique.mockResolvedValue({ ...stored, category: "INTERNET" });
 
     expect(await deleteExpense(null, form({ id: "exp1" }))).toEqual({ success: false, error: "not_found" });
     expectNothingWritten();

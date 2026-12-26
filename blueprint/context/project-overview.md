@@ -54,7 +54,7 @@ individual permissions for Supervisor and Staff users.
 - `employeeShare` = `paidRevenue * sharePercentage / 100` (effective %)
 - `finalAmount` = `employeeShare - employeeExpenses + adjustments`
 - Salon expenses feed salon reports only; they never reduce employee payout.
-- **Owner costs:** RENT, ELECTRICITY, WATER, INTERNET salon expenses are paid by
+- **Owner costs:** RENT, ELECTRICITY, INTERNET salon expenses are paid by
   the owner. Only ADMIN can add, edit, delete or see them; non-admins never see
   them anywhere. The closing statement's net kept excludes them for everyone.
   Admin-only owner net profit = net kept - owner costs (monthly, plus a yearly
@@ -195,7 +195,8 @@ PostgreSQL via Prisma. Money fields use `Decimal`. All models have `id`
 - `title` (string), `description` (string?), `category` (enum: RENT |
   ELECTRICITY | WATER | INTERNET | SUPPLIES | EQUIPMENT | MAINTENANCE |
   MARKETING | OTHER), `amount` (Decimal), `date` (Date), `createdById` -> User
-- RENT, ELECTRICITY, WATER, INTERNET are owner-cost categories (ADMIN only).
+- RENT, ELECTRICITY, INTERNET are owner-cost categories (ADMIN only). WATER is
+  paid from the salon cash, so ADMIN and SUPERVISOR can both add it.
 
 ### EmployeeExpense
 

@@ -23,8 +23,9 @@ export const expenseCategorySchema = z.enum(EXPENSE_CATEGORIES);
 /**
  * Costs the owner pays personally, not from the salon cash the supervisor manages. Only an
  * ADMIN can add, edit, delete or see them, and the closing statement leaves them out.
+ * WATER is paid from the salon cash, so it is a shared category.
  */
-export const OWNER_COST_CATEGORIES = ["RENT", "ELECTRICITY", "WATER", "INTERNET"] as const satisfies readonly ExpenseCategoryValue[];
+export const OWNER_COST_CATEGORIES = ["RENT", "ELECTRICITY", "INTERNET"] as const satisfies readonly ExpenseCategoryValue[];
 
 export function isOwnerCost(category: string): boolean {
   return (OWNER_COST_CATEGORIES as readonly string[]).includes(category);
