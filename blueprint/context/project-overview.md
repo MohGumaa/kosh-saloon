@@ -1,6 +1,6 @@
 # Kosh CRM - Project Overview
 
-<!-- blueprint:source-hash e565c8fa5c6759ec731e5a856857bf1e73ae43c9233c6513e4e8c01270c23627 -->
+<!-- blueprint:source-hash 58f76ff2b7e91055b185d896329ac074e09f2737ecbcefd20d95b6ec1e422d93 -->
 
 > Salon management and financial CRM for Kosh Salon: employees, services,
 > invoices, expenses, employee earnings, monthly settlements, reports,
@@ -57,6 +57,7 @@ individual permissions for Supervisor and Staff users.
 - **Owner costs:** RENT, ELECTRICITY, INTERNET salon expenses are paid by
   the owner. Only ADMIN can add, edit, delete or see them; non-admins never see
   them anywhere. The closing statement's net kept excludes them for everyone.
+  WATER is paid from the salon cash, so ADMIN and SUPERVISOR can both add it.
   Admin-only owner net profit = net kept - owner costs (monthly, plus a yearly
   P&L for the Jan-Dec corporate tax period); no tax amount is calculated.
 - **No tax math in V1:** the tax rate and tax ID are stored for future receipts;
@@ -125,7 +126,7 @@ passes.
 30. **Invoice date & multiple invoices on create** - all creators (Staff for themselves) pick the invoice date and a count (1-20) on `/transactions/new`; one save creates that many numbered invoices.
 31. **Monthly closing statement** - printable `/reports/closing` for one completed month: paid revenue, each employee's settlement (earned, advances, final payout, status), salon expenses by category, and net kept = paid revenue - employee earnings (share + adjustments) - salon expenses; unsettled employees flagged and net marked provisional; needs both settlement and salon-expense view; browser Print / Save as PDF; stores nothing.
 32. **Owner costs & net profit** - keep owner-paid costs out of the supervisor closing and show the owner's profit before corporate tax.
-    - 32a. **Owner cost categories** - RENT/ELECTRICITY/WATER/INTERNET are Admin-only to add, edit, delete and see (list, details, reports, dashboard); closing statement net kept excludes them for everyone.
+    - 32a. **Owner cost categories** - RENT/ELECTRICITY/INTERNET are Admin-only to add, edit, delete and see (list, details, reports, dashboard); closing statement net kept excludes them for everyone. WATER was later moved to the shared salon-cash categories.
     - 32b. **Owner net profit** - Admin-only section under the closing statement (net kept - owner costs by category = owner net profit) and a yearly `/reports/profit-loss?year=YYYY` P&L (paid revenue, employee earnings, salon expenses, owner costs, net income before tax); printable, EN/AR, stores nothing.
 33. **Company registration & tax details** - trade license and UAE corporate tax registration in Settings; salon logo in emails and printable documents.
     - 33a. **License & corporate tax details** - optional license issue/expiry dates, main license no., DCCI no. on the Information tab, plus a Corporate tax panel (registration date, period start month with derived end month, first period start/end, first return due date); dates validated, audited, EN/AR; nothing calculated, P&L stays Jan-Dec.

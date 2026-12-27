@@ -80,6 +80,7 @@ Your features
 
 - [x] 32. Owner costs & net profit - Track owner-paid costs separately from the month-end closing with the supervisor, and show the owner's real profit before corporate tax.
   - [x] 32a. Owner cost categories - Rent, Electricity, Water and Internet salon expenses are owner costs: only Admin can add, edit, delete or see them. Non-admins never see them in the expense list, expense details, expense reports or the dashboard. The closing statement's "net kept" leaves them out for everyone, so it stays the figure agreed with the supervisor.
+    - Update: Water is no longer an owner cost. It is paid from the salon cash, so Admin and Supervisor can both add it (fix "let supervisors add water expenses").
   - [x] 32b. Owner net profit - Admin only. On the monthly closing statement, a section below the shared sheet: net kept − owner costs by category = owner net profit. Plus a yearly Profit & Loss page `/reports/profit-loss?year=YYYY` for the Jan–Dec tax period: paid revenue, employee earnings (salary), salon expenses, owner costs by category, net income before tax. Printable, EN/AR, nothing new stored, no tax amount calculated.
 
 - [x] 33. Company registration & tax details - Record the trade license and UAE corporate tax registration in Settings, and use the salon logo in emails and printable documents.

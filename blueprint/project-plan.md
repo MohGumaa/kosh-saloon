@@ -615,7 +615,7 @@ Salon expenses affect salon financial reports.
 
 They do not automatically reduce an employee's payout.
 
-Owner costs: Rent, Electricity, Water and Internet are paid by the owner, not from the salon cash the supervisor manages. Only Admin can add, edit, delete or see expenses in these categories. They never appear to non-admins (expense list, details, reports, dashboard), and the monthly closing statement's net kept excludes them for everyone.
+Owner costs: Rent, Electricity and Internet are paid by the owner, not from the salon cash the supervisor manages. Only Admin can add, edit, delete or see expenses in these categories. Water is paid from the salon cash, so Admin and Supervisor can both add it like any other salon expense. They never appear to non-admins (expense list, details, reports, dashboard), and the monthly closing statement's net kept excludes them for everyone.
 
 # 19. Employee Earnings Formula
 
