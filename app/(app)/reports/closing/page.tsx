@@ -7,6 +7,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { ClosingMonthSelect } from "@/components/reports/ClosingMonthSelect";
+import { DocumentSheet } from "@/components/reports/DocumentSheet";
 import { PrintButton } from "@/components/reports/PrintButton";
 import { SettlementStatusBadge } from "@/components/settlements/SettlementStatusBadge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -118,10 +119,7 @@ export default async function ClosingStatementPage({ searchParams }: PageProps<"
         </div>
       )}
 
-      <article
-        aria-labelledby="closing-title"
-        className="min-w-0 rounded-2xl border bg-card p-6 text-card-foreground shadow-card sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none"
-      >
+      <DocumentSheet labelledBy="closing-title" salon={data.salon} note={t("documentNote")}>
         <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-foreground pb-6">
           <div className="flex min-w-0 items-center gap-4">
             {data.salon.logo && (
@@ -360,7 +358,7 @@ export default async function ClosingStatementPage({ searchParams }: PageProps<"
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">{t("summary.formula")}</p>
         </section>
-      </article>
+      </DocumentSheet>
 
       {data.owner && (
         // Admin only, and never printed: the printed sheet is the one shared with the supervisor.

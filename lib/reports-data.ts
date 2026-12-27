@@ -357,6 +357,17 @@ const groupedExpenses = (
   rows: readonly { category: string; _sum: { amount: Prisma.Decimal | null }; _count: { _all: number } }[],
 ): GroupedExpense[] => rows.map((row) => ({ id: row.category, amount: row._sum.amount, count: row._count._all }));
 
+/** The salon details a printable document shows in its header and footer. */
+const documentSalon = (settings: Awaited<ReturnType<typeof getSalonSettings>>) => ({
+  name: settings.name,
+  licenseNumber: settings.licenseNumber,
+  logo: settings.logo,
+  address: settings.address,
+  phone: settings.phone,
+  email: settings.email,
+  taxId: settings.taxId,
+});
+
 /**
  * One completed month's closing statement. Runs only after `canViewClosingStatement`; the
  * number of queries does not depend on the number of employees. `ownerCosts` (Admin only)
@@ -419,7 +430,7 @@ export async function loadClosingStatement(month: string, locale: string | undef
 
   return {
     currency: settings.currency,
-    salon: { name: settings.name, licenseNumber: settings.licenseNumber, logo: settings.logo },
+    salon: documentSalon(settings),
     firstMonth: first._min.periodStart ? monthOf(first._min.periodStart) : null,
     ...statement,
     owner: ownerByCategory
@@ -465,7 +476,7 @@ export async function loadProfitAndLoss(year: number, currentMonth: string) {
 
   return {
     currency: settings.currency,
-    salon: { name: settings.name, licenseNumber: settings.licenseNumber, logo: settings.logo },
+    salon: documentSalon(settings),
     firstYear: first._min.createdAt ? Number(salonMonth(first._min.createdAt).slice(0, 4)) : null,
     ...profitAndLoss({
       year,

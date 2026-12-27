@@ -120,7 +120,7 @@ export default async function InvoicePage({ params }: PageProps<"/transactions/[
         <p className="rounded-lg border bg-muted/50 px-4 py-3 text-sm">{t("statusForm.cancelledDescription")}</p>
       )}
 
-      <Panel icon={FileText} title={t("detail.title")} description={t("detail.description")}>
+      <Panel icon={FileText} title={t("detail.title")} description={t("detail.description")} watermark>
         <dl className="-my-4 grid gap-x-8 sm:grid-cols-2">
           <Detail icon={UserRound} label={t("detail.employee")}>
             <span dir="auto">{invoice.employee.name}</span>

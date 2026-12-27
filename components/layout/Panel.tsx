@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { Watermark, watermarkHostClass } from "@/components/layout/Watermark";
+import { cn } from "@/lib/utils";
 
 export const panelClass = "min-w-0 rounded-2xl border bg-card text-card-foreground shadow-card";
 
@@ -8,12 +10,15 @@ interface PanelProps {
   title: string;
   description: string;
   children: ReactNode;
+  /** Shows the brand watermark behind the content, for document-like panels. */
+  watermark?: boolean;
 }
 
 /** A card with an icon, heading, and description above its content. */
-export function Panel({ icon: Icon, title, description, children }: PanelProps) {
+export function Panel({ icon: Icon, title, description, children, watermark = false }: PanelProps) {
   return (
-    <section className={panelClass}>
+    <section className={cn(panelClass, watermark && watermarkHostClass)}>
+      {watermark && <Watermark />}
       <div className="flex items-center gap-4 border-b p-5 lg:px-7">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
           <Icon aria-hidden className="size-5" />

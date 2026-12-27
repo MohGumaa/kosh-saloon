@@ -966,6 +966,11 @@
     "total": "Total",
     "inactive": "Inactive"
   },
+  "document": {
+    "phone": "Tel:",
+    "email": "Email:",
+    "taxId": "TRN:"
+  },
   "closingStatement": {
     "title": "Closing statement",
     "description": "The month-end calculation: paid revenue, each employee's payout, salon expenses, and what the salon keeps.",
@@ -1024,7 +1029,8 @@
       "profit": "Owner net profit",
       "empty": "No owner costs this month.",
       "formula": "Owner net profit = net the salon keeps − owner costs (rent, electricity and internet)."
-    }
+    },
+    "documentNote": "This statement is prepared from the settlements and salon expenses recorded in Kosh CRM for the month shown."
   },
   "profitLoss": {
     "title": "Profit & Loss",
@@ -1059,7 +1065,8 @@
       "title": "These figures are provisional",
       "months": "These months are not fully settled, so their employee earnings may be incomplete:",
       "inProgress": "The year is still in progress. The current month cannot be settled yet, so its revenue is counted without its employee earnings."
-    }
+    },
+    "documentNote": "This statement is prepared from the records in Kosh CRM to support the corporate tax return; it does not calculate the tax due."
   },
   "employeeReport": {
     "title": "Employee performance",
